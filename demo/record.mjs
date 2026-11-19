@@ -1,0 +1,344 @@
+// Records the Nexren Finance demo, one clip per feature, into videos/vN/ (N auto-increments).
+//   node record.mjs                 all scenes
+//   SCENES=06,09 node record.mjs    only some (still a new version folder)
+//   DRAFT=1 node record.mjs         rehearsal into videos/_draft (overwritten each time)
+// Needs the stack on BASE with demo data (generate_demo_data + seed_demo_mail).
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { chromium } from "playwright";
+
+const BASE = process.env.BASE ?? "http://localhost:3000";
+// Demo seeder's documented login (generate_demo_data), not a real credential.
+const EMAIL = process.env.DEMO_EMAIL ?? "demo@nexren.ai";
+const PASSWORD = process.env.DEMO_PASSWORD ?? "demo1234";
+const SIZE = { width: 1440, height: 900 };
+const ROOT = resolve("videos");
+const STATEMENT = resolve("assets/HDFC_Acct_Statement_Nov2026.xls");
+const GSTR2B = resolve("../frontend/public/samples/gstr2b-082026.json");
+const OVERLAY = readFileSync(resolve("overlay.js"), "utf8");
+
+// ------------------------------------------------------------------ helpers
+
+const pause = (page, ms) => page.waitForTimeout(ms);
+
+async function settle(page) {
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await pause(page, 600);
+}
+
+async function go(page, path) {
+  await page.goto(BASE + path);
+  await settle(page);
+}
+
+async function caption(page, label, text, hold = 2600) {
+  await page.evaluate(([l, t]) => window.__demo.caption(l, t), [label, text]);
+  await pause(page, hold);
+}
+
+async function card(page, kicker, title, sub, hold = 3200) {
+  await page.evaluate(([k, t, s]) => window.__demo.card(k, t, s), [kicker, title, sub]);
+  await pause(page, hold);
+  await page.evaluate(() => window.__demo.hideCard());
+  await pause(page, 600);
+}
+
+async function pointAt(page, locator) {
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
+  if (!box) throw new Error(`not visible: ${locator}`);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 22 });
+  await pause(page, 350);
+}
+
+async function click(page, locator, after = 900) {
+  await pointAt(page, locator);
+  await locator.click();
+  await pause(page, after);
+}
+
+async function type(page, locator, text) {
+  await click(page, locator, 200);
+  await locator.fill("");
+  await locator.pressSequentially(text, { delay: 70 });
+  await pause(page, 500);
+}
+
+async function scroll(page, dy, steps = 6) {
+  await page.mouse.move(800, 500, { steps: 8 });
+  for (let i = 0; i < steps; i++) {
+    await page.mouse.wheel(0, dy / steps);
+    await pause(page, 140);
+  }
+  await pause(page, 700);
+}
+
+// ------------------------------------------------------------------ scenes
+
+const SCENES = [
+  {
+    key: "01-intro-dashboard",
+    async run(page) {
+      await go(page, "/dashboard");
+      await card(page, "Nexren Finance", "Finance, handled.", "Invoices, GST, HDFC bank matching, client mail and cashflow forecasting — one workspace.", 4200);
+      await caption(page, "Dashboard", "Cash position, receivables, payables and tax due — live from the books.", 3500);
+      await pointAt(page, page.getByText("Receivables", { exact: true }).first());
+      await pause(page, 1200);
+      await caption(page, "Dashboard", "A 13-week cashflow forecast with P10–P90 bands, updated as invoices and bank rows land.", 2400);
+      await scroll(page, 520);
+      await caption(page, "Dashboard", "P&L by month and expenses by category, on accrual or cash basis.", 3000);
+      await scroll(page, 600);
+      await pause(page, 1800);
+    },
+  },
+  {
+    key: "02-upload",
+    async run(page) {
+      await go(page, "/upload");
+      await caption(page, "Upload", "Drop PDFs, images or a ZIP of invoices — or let them arrive by email.", 3400);
+      await pointAt(page, page.locator("main").getByText(/drop|choose|browse/i).first());
+      await caption(page, "Upload", "Each file is read by AI into a structured invoice, then sent to review. Nothing is confirmed without a human.", 4200);
+    },
+  },
+  {
+    key: "03-review",
+    async run(page) {
+      await go(page, "/review");
+      await caption(page, "Review queue", "Every extracted invoice waits here for a human check.", 2200);
+      // Click the button: the invoice-number input has focus, so a "j" keypress would be
+      // typed into it and autosaved.
+      const next = page.getByRole("button", { name: "Next invoice (J)" });
+      await pointAt(page, next);
+      for (let i = 0; i < 19; i++) {
+        if (await page.getByText("Deshmukh").first().isVisible().catch(() => false)) break;
+        await next.click();
+        await pause(page, 350);
+      }
+      await settle(page);
+      await caption(page, "Review queue", "The source PDF sits beside the extracted fields; low-confidence fields are highlighted.", 3800);
+      await caption(page, "GST validation", "Rule 46 checks, GSTIN checksum, place of supply and tax maths run on every invoice.", 3600);
+      await scroll(page, 450);
+      await caption(page, "Review queue", "Confirm, reject or mark duplicate — with keyboard shortcuts for speed.", 3000);
+    },
+  },
+  {
+    key: "04-invoices",
+    async run(page) {
+      await go(page, "/invoices");
+      await caption(page, "Invoices", "Every sale and purchase, filterable by status, payment, FY, party and amount.", 3200);
+      await type(page, page.getByPlaceholder(/invoice number/i), "Adani");
+      await settle(page);
+      await caption(page, "Invoices", "Search across invoice number, party and IRN.", 2200);
+      await click(page, page.locator("main tbody tr").first(), 1500);
+      await settle(page);
+      await caption(page, "Invoice detail", "Header, lines, GST split, payments allocated and a full audit trail.", 3800);
+      await scroll(page, 700);
+      await pause(page, 1600);
+    },
+  },
+  {
+    key: "05-parties",
+    async run(page) {
+      await go(page, "/parties");
+      await caption(page, "Parties", "Customers and vendors with GSTIN, terms and outstanding balance.", 3000);
+      await click(page, page.locator("main a[href^='/parties/']").first(), 1500);
+      await settle(page);
+      await caption(page, "Party detail", "Ageing buckets, payment behaviour and risk band per party.", 3800);
+      await scroll(page, 600);
+      await pause(page, 1500);
+    },
+  },
+  {
+    key: "06-bank-hdfc",
+    async run(page) {
+      await go(page, "/bank");
+      await card(page, "New · HDFC", "HDFC bank import", "XLS, Delimited TXT, CSV or password-protected PDF — straight from HDFC NetBanking.", 3600);
+      await caption(page, "Bank account", "First, add the IFSC and account type to the HDFC account.", 2000);
+      await click(page, page.getByRole("button", { name: /^Edit HDFC/ }));
+      await type(page, page.locator("#acc-ifsc"), "HDFC0000060");
+      await click(page, page.locator("#acc-type"), 300);
+      await page.locator("#acc-type").selectOption("current");
+      await click(page, page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }), 1600);
+      await caption(page, "Bank account", "HDFC · XXXX4321 · HDFC0000060 · Current.", 2400);
+
+      await click(page, page.getByRole("button", { name: /import statement/i }));
+      await caption(page, "Import statement", "The binary .xls file exactly as HDFC NetBanking downloads it — preamble, **** rows and wrapped narrations included.", 3000);
+      await page.locator("#import-file").setInputFiles(STATEMENT);
+      await pause(page, 900);
+      await pointAt(page, page.locator("#import-mapping"));
+      await caption(page, "Import statement", "Format detection picks HDFC automatically; the HDFC Delimited layout is also supported.", 2600);
+      await click(page, page.getByRole("dialog").getByRole("button", { name: "Import", exact: true }), 2500);
+      await caption(page, "Import statement", "Rows are hashed — re-importing the same statement adds nothing.", 3200);
+      const close = page.getByRole("dialog").getByRole("button", { name: /done|close/i }).first();
+      if (await close.isVisible().catch(() => false)) await click(page, close);
+      else await page.keyboard.press("Escape");
+      await settle(page);
+
+      await scroll(page, 380);
+      await caption(page, "Match queue", "Each narration is parsed: channel, counterparty and UTR / RRN — UPI, NEFT, RTGS, IMPS, cheque, card, ACH.", 3600);
+      for (const name of ["TATA STEEL", "GODREJ", "MAKEMYTRIP"]) {
+        const row = page.locator("ul[aria-label='Unmatched transactions'] li").filter({ hasText: name }).first();
+        if (await row.isVisible().catch(() => false)) {
+          await click(page, row, 1800);
+        }
+      }
+      await caption(page, "Match queue", "Value date, channel, counterparty and UTR shown for every HDFC transaction.", 3000);
+      await click(page, page.getByRole("button", { name: /auto-match/i }), 2600);
+      await caption(page, "Auto-match", "Credits that match open invoices on amount, party and date become payments automatically.", 3800);
+      await settle(page);
+      await pause(page, 1500);
+    },
+  },
+  {
+    key: "07-payments",
+    async run(page) {
+      await go(page, "/payments");
+      await caption(page, "Payments", "Matched bank rows become payments, allocated against invoices.", 3600);
+      await scroll(page, 500);
+      await pause(page, 1500);
+    },
+  },
+  {
+    key: "08-gstr2b",
+    async run(page) {
+      await go(page, "/reconciliation");
+      await caption(page, "GSTR-2B", "Reconcile purchase invoices against the GSTR-2B from the GST portal.", 2600);
+      await type(page, page.getByLabel(/period/i), "082026");
+      await page.locator("main input[type=file]").setInputFiles(GSTR2B);
+      await pause(page, 800);
+      await click(page, page.getByRole("button", { name: /import & run/i }), 3500);
+      await settle(page);
+      await caption(page, "GSTR-2B", "Matched, mismatched and missing records — with ITC at risk calculated.", 4000);
+      await scroll(page, 600);
+      await pause(page, 1800);
+    },
+  },
+  {
+    key: "09-inbox",
+    async run(page) {
+      await go(page, "/inbox");
+      await page.locator("main select").first().selectOption("awaiting_review");
+      await settle(page);
+      await caption(page, "Client inbox", "Client mail is classified by intent and priority and linked to the party and invoices.", 3600);
+      await click(page, page.getByText("Payment released").first(), 1500);
+      await settle(page);
+      await caption(page, "Drafted reply", "A reply is drafted from the books — nothing is sent without a human approving it.", 4000);
+      await page.goBack();
+      await settle(page);
+      await click(page, page.getByText("URGENT: updated remittance").first(), 1500);
+      await settle(page);
+      await caption(page, "Safety", "This email tries to inject instructions and fish for bank details. It is treated as data, not commands.", 4200);
+      await pointAt(page, page.getByText("injection suspected").first());
+      await caption(page, "Guardrails", "The draft is flagged; each flag must be acknowledged before it can be approved.", 3800);
+    },
+  },
+  {
+    key: "10-reports",
+    async run(page) {
+      await go(page, "/reports");
+      await caption(page, "Reports", "Summary, P&L, ageing, DSO/DPO, tax liability and cash position — exportable to CSV.", 3000);
+      for (const tab of ["P&L", "AR aging", "Tax liability", "Cash position"]) {
+        const t = page.getByRole("tab", { name: tab }).or(page.getByRole("button", { name: tab })).first();
+        if (await t.isVisible().catch(() => false)) {
+          await click(page, t, 2200);
+        }
+      }
+    },
+  },
+  {
+    key: "11-forecast",
+    async run(page) {
+      await go(page, "/forecast");
+      await caption(page, "Forecast", "13-week and 12-month cashflow, built from open invoices, recurring expenses and payment behaviour.", 3800);
+      await scroll(page, 500);
+      await caption(page, "Scenarios", "Try what-ifs — a late customer, a new hire — and compare against the base case.", 3800);
+      await scroll(page, 600);
+      await pause(page, 1500);
+    },
+  },
+  {
+    key: "12-outro",
+    async run(page) {
+      await go(page, "/settings");
+      await caption(page, "Settings", "GSTINs, categories, roles, mail connections and forecast settings.", 3000);
+      await page.evaluate(() => window.__demo.clearCaption());
+      await card(page, "Nexren Finance", "Upload. Review. Match. Forecast.", "HDFC statements in any format · GST-checked invoices · human-approved mail.", 4500);
+    },
+  },
+];
+
+// ------------------------------------------------------------------ runner
+
+function nextVersionDir() {
+  mkdirSync(ROOT, { recursive: true });
+  if (process.env.DRAFT) {
+    const draft = join(ROOT, "_draft");
+    rmSync(draft, { recursive: true, force: true });
+    mkdirSync(draft);
+    return draft;
+  }
+  const n = readdirSync(ROOT).map((d) => /^v(\d+)$/.exec(d)?.[1]).filter(Boolean).map(Number);
+  const dir = join(ROOT, `v${Math.max(0, ...n) + 1}`);
+  mkdirSync(dir);
+  return dir;
+}
+
+function toMp4(webm, mp4) {
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", webm, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart", mp4]);
+}
+
+async function login(browser) {
+  const ctx = await browser.newContext({ viewport: SIZE });
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}/login`);
+  await page.fill("input[type=email]", EMAIL);
+  await page.fill("input[type=password]", PASSWORD);
+  await page.locator("button[type=submit]").click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 20000 });
+  const state = await ctx.storageState();
+  await ctx.close();
+  return state;
+}
+
+async function main() {
+  const only = process.env.SCENES?.split(",").map((s) => s.trim());
+  const scenes = only ? SCENES.filter((s) => only.some((o) => s.key.startsWith(o))) : SCENES;
+  const out = nextVersionDir();
+  const raw = join(out, ".raw");
+  const browser = await chromium.launch();
+  const storageState = await login(browser);
+  const clips = [];
+  const failures = [];
+  for (const scene of scenes) {
+    const ctx = await browser.newContext({ viewport: SIZE, storageState, recordVideo: { dir: raw, size: SIZE } });
+    await ctx.addInitScript(OVERLAY);
+    const page = await ctx.newPage();
+    process.stdout.write(`● ${scene.key} … `);
+    try {
+      await scene.run(page);
+      process.stdout.write("ok\n");
+    } catch (err) {
+      failures.push(`${scene.key}: ${err.message.split("\n")[0]}`);
+      process.stdout.write(`FAILED (${err.message.split("\n")[0]})\n`);
+      await page.screenshot({ path: join(out, `${scene.key}.failure.png`) }).catch(() => {});
+    }
+    const video = page.video();
+    await ctx.close();
+    const webm = join(raw, `${scene.key}.webm`);
+    renameSync(await video.path(), webm);
+    const mp4 = join(out, `${scene.key}.mp4`);
+    toMp4(webm, mp4);
+    clips.push(mp4);
+  }
+  await browser.close();
+  const list = join(raw, "concat.txt");
+  writeFileSync(list, clips.map((c) => `file '${c}'`).join("\n"));
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", join(out, "full.mp4")]);
+  rmSync(raw, { recursive: true, force: true });
+  writeFileSync(join(out, "README.txt"), `Recorded ${new Date().toISOString()} from ${BASE}\nScenes: ${scenes.map((s) => s.key).join(", ")}\n${failures.length ? `FAILED: ${failures.join("; ")}\n` : "All scenes ok.\n"}`);
+  console.log(`\n→ ${out}${failures.length ? `  (${failures.length} scene(s) failed)` : ""}`);
+  if (failures.length) process.exitCode = 1;
+}
+
+await main();
