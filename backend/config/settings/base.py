@@ -174,6 +174,8 @@ BACKUP_BUCKET = env("BACKUP_BUCKET", default="")
 BACKUP_STALE_HOURS = env.int("BACKUP_STALE_HOURS", default=48)
 
 AWS_S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", default="")
+# Host the browser opens signed file links on; blank = same as S3_ENDPOINT_URL.
+AWS_S3_PUBLIC_ENDPOINT_URL = env("S3_PUBLIC_ENDPOINT_URL", default="")
 AWS_ACCESS_KEY_ID = env("S3_ACCESS_KEY", default="")
 AWS_SECRET_ACCESS_KEY = env("S3_SECRET_KEY", default="")
 AWS_STORAGE_BUCKET_NAME = env("S3_BUCKET", default="nexren")

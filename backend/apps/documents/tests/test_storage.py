@@ -42,3 +42,14 @@ def test_put_object_reraises_other_errors(monkeypatch) -> None:  # type: ignore[
         assert exc.response["Error"]["Code"] == "AccessDenied"
     else:
         raise AssertionError("expected ClientError")
+
+
+def test_signed_url_uses_browser_reachable_endpoint(settings) -> None:  # type: ignore[no-untyped-def]
+    """In Docker the API reaches MinIO as minio:9000, which a browser cannot resolve."""
+    from apps.documents import storage
+
+    settings.AWS_S3_ENDPOINT_URL = "http://minio:9000"
+    settings.AWS_S3_PUBLIC_ENDPOINT_URL = "http://localhost:9000"
+    assert storage.signed_get_url("org/x/doc").startswith("http://localhost:9000/")
+    settings.AWS_S3_PUBLIC_ENDPOINT_URL = ""
+    assert storage.signed_get_url("org/x/doc").startswith("http://minio:9000/")

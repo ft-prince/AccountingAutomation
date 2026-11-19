@@ -10,10 +10,10 @@ from django.conf import settings
 SIGNED_URL_TTL_SECONDS = 300
 
 
-def _client() -> Any:
+def _client(endpoint: str = "") -> Any:
     return boto3.client(
         "s3",
-        endpoint_url=settings.AWS_S3_ENDPOINT_URL or None,
+        endpoint_url=endpoint or settings.AWS_S3_ENDPOINT_URL or None,
         aws_access_key_id=settings.AWS_ACCESS_KEY_ID or "unset",
         aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY or "unset",
         region_name="ap-south-1",
@@ -42,8 +42,9 @@ def get_object(key: str) -> bytes:
 
 
 def signed_get_url(key: str, ttl: int = SIGNED_URL_TTL_SECONDS) -> str:
-    """Presigned URL, computed locally — no network call."""
-    url: str = _client().generate_presigned_url(
+    """Presigned URL, computed locally — no network call. Signed for the endpoint the
+    *browser* uses (S3_PUBLIC_ENDPOINT_URL) when that differs from the API's own."""
+    url: str = _client(settings.AWS_S3_PUBLIC_ENDPOINT_URL).generate_presigned_url(
         "get_object",
         Params={"Bucket": settings.AWS_STORAGE_BUCKET_NAME, "Key": key},
         ExpiresIn=ttl,

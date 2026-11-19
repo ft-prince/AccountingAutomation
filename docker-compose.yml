@@ -45,6 +45,7 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-nexren}:${POSTGRES_PASSWORD:-nexren}@postgres:5432/${POSTGRES_DB:-nexren}
       REDIS_URL: redis://redis:6379/0
       S3_ENDPOINT_URL: http://minio:9000
+      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:${MINIO_PORT:-9000}}
     volumes: [./backend:/app]
     ports: ["${BACKEND_PORT:-8000}:8000"]
     depends_on:
