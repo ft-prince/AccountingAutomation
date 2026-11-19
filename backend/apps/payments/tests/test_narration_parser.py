@@ -43,6 +43,12 @@ from apps.payments.domain.narration import Narration, parse_narration
         ("FT - CR - 50200012345678 - NEXREN AI", Narration("transfer", "NEXREN AI", "")),
         ("SOMETHING UNUSUAL", Narration("other", "", "")),
         ("", Narration("other", "", "")),
+        # older/short form without the IFSC segment
+        (
+            "NEFT CR-ACME WIDGETS PVT LTD-HDFCN0123456789012",
+            Narration("neft", "ACME WIDGETS PVT LTD", "HDFCN0123456789012"),
+        ),
+        ("NEFT DR-ZETA CLOUD LLP", Narration("neft", "ZETA CLOUD LLP", "")),
         # malformed: channel recognised, fields absent
         ("UPI-", Narration("upi", "", "")),
         ("NEFT CR-ICIC0000104", Narration("neft", "", "")),

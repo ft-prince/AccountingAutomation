@@ -13,6 +13,7 @@ Informational only: shown in the bank screen; matching still runs on amount/date
 import re
 from dataclasses import dataclass
 
+IFSC = re.compile(r"^[A-Z]{4}0[A-Z0-9]{6}$")
 RRN = re.compile(r"^\d{12}$")
 UTR = re.compile(r"^(?=.*\d{6})[A-Z0-9]{12,22}$")  # 12+ chars rules out the 11-char IFSC
 NEFT_RTGS = re.compile(r"^(NEFT|RTGS) (CR|DR)-")
@@ -43,7 +44,9 @@ def parse_narration(text: str) -> Narration:
     if t.startswith("UPI-"):
         return Narration("upi", _part(parts, 1), _first(parts[2:], RRN))
     if m := NEFT_RTGS.match(t):
-        return Narration(m.group(1).lower(), _part(parts, 2), _first(parts[3:], UTR))
+        name_at = 2 if IFSC.match(_part(parts, 1)) else 1  # IFSC segment is sometimes absent
+        utr = _first(parts[name_at + 1 :], UTR)
+        return Narration(m.group(1).lower(), _part(parts, name_at), utr)
     if t.startswith("IMPS-"):
         rrn = _part(parts, 1)
         return Narration("imps", _part(parts, 2), rrn if RRN.match(rrn) else "")
