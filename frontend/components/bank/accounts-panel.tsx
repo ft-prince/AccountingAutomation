@@ -5,6 +5,7 @@ import { useState } from "react";
 import { MoneyText } from "@/components/primitives/money-text";
 import { StatusBadge } from "@/components/primitives/status-badge";
 import { Button } from "@/components/ui/button";
+import { ACCOUNT_TYPES } from "@/lib/bank";
 import { ICON_STROKE } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
 import { orZero } from "@/lib/money";
@@ -44,6 +45,8 @@ export function AccountsPanel({ accounts, selectedId, onSelect }: AccountsPanelP
                 <p className="truncate font-medium">{account.name}</p>
                 <p className="text-xs text-muted">
                   {account.bank || "—"} · {account.masked_account || "—"}
+                  {account.ifsc ? ` · ${account.ifsc}` : ""}
+                  {account.account_type ? ` · ${ACCOUNT_TYPES[account.account_type]}` : ""}
                 </p>
               </div>
               <Button variant="ghost" size="icon" aria-label={`Edit ${account.name}`} onClick={(event) => {

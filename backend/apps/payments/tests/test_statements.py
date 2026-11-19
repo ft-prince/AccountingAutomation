@@ -299,3 +299,23 @@ def test_hdfc_pdf_with_squashed_headers(org_a) -> None:  # type: ignore[no-untyp
     assert imp.mapping == "hdfc" and imp.rows_imported == 2
     tx = BankTransaction.objects.get(bank_account=acct, date="2026-08-01")
     assert (tx.amount, tx.description) == (Decimal("11800.00"), "NEFT CR-ACME WIDGETS LTD")
+
+
+def test_import_fills_value_date_and_narration_fields(org_a) -> None:  # type: ignore[no-untyped-def]
+    acct = BankAccountFactory(org=org_a.org)
+    data = (FIXTURES / "hdfc_statement.xls").read_bytes()
+    import_statement(acct, data=data, filename="s.xls", fmt="xls")
+    tx = BankTransaction.objects.get(bank_account=acct, date="2026-08-02")
+    assert (tx.channel, tx.counterparty) == ("upi", "AMAZON WEB SERVICES")
+    assert str(tx.value_date) == "2026-08-02"
+
+
+def test_bank_account_ifsc_validated(client_a) -> None:  # type: ignore[no-untyped-def]
+    body = {"name": "HDFC Current", "bank": "HDFC", "opening_balance": "0"}
+    bad = client_a.post("/api/bank/accounts/", {**body, "ifsc": "HDFC123"}, format="json")
+    assert bad.status_code == 400 and "ifsc" in bad.json()["errors"]
+    ok = client_a.post(
+        "/api/bank/accounts/", {**body, "ifsc": "hdfc0001234", "account_type": "od"}, format="json"
+    )
+    assert ok.status_code == 201, ok.json()
+    assert (ok.json()["ifsc"], ok.json()["account_type"]) == ("HDFC0001234", "od")

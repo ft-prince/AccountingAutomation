@@ -17,6 +17,7 @@ from apps.gst.domain.supply import SupplyType
 from apps.gst.domain.tax import compute_invoice_totals, compute_line
 from apps.invoices.models import Invoice, InvoiceLine, InvoiceStatus, ValidationIssue
 from apps.parties.models import ExpenseCategory, Party
+from apps.payments.domain.narration import parse_narration
 from apps.payments.models import BankAccount, BankTransaction, Payment
 from apps.payments.services.allocation import allocate, refresh_overdue
 
@@ -58,6 +59,18 @@ VENDORS = [
     ("Kotak Bank Charges", "utility", "27", D("1200"), "Bank Charges"),
     ("Upwork Contractors", "adhoc", "99", D("55000"), "Salaries & Contractors"),
 ]
+
+
+RRN_BASE = 612_000_000_000  # deterministic: the seeded RNG stream must not change
+# Unmatched tail in HDFC's own narration shapes, so the bank screen shows every channel.
+MISC_NARRATIONS = (
+    "UPI-SWIGGY LIMITED-SWIGGY@ICICI-ICIC0DC0099-{rrn}-TEAM LUNCH",
+    "IMPS-{rrn}-UNKNOWN TRADERS-KKBK-XXXXXXXX7788-ADVANCE",
+    "NEFT CHGS INCL GST",
+    "POS 416021XXXXXX4321 MAKEMYTRIP INDIA",
+    "NWD-416021XXXXXX4321-S1ANMU12-MUMBAI",
+    "ACH D- TP ACH ICICIPRULIFE-{rrn}",
+)
 
 
 def _gstin(state: str, rng: random.Random) -> str:
@@ -175,6 +188,8 @@ class Command(BaseCommand):
             name="HDFC Current",
             bank="HDFC",
             masked_account="XXXX4321",
+            ifsc="HDFC0000060",
+            account_type="current",
             opening_balance=D("1850000"),
             opening_balance_date=start,
         )
@@ -290,14 +305,15 @@ class Command(BaseCommand):
                             amount=inv.total,
                             date=pay_date,
                             method="neft",
-                            reference=f"UTR{rng.getrandbits(40):010x}".upper(),
+                            reference=f"HDFCN{rng.getrandbits(40):013d}",  # same RNG draw as before
                         )
                         allocate(p, [(inv, inv.total)], actor=None)
                         txns.append(
                             (
                                 pay_date,
                                 inv.total,
-                                f"NEFT CR-{party.legal_name.upper()}-{p.reference}",
+                                f"NEFT CR-ICIC0000104-{party.legal_name.upper()}"
+                                f"-NEXREN AI-{p.reference}",
                                 p.reference,
                             )
                         )
@@ -379,14 +395,14 @@ class Command(BaseCommand):
                             amount=inv.total,
                             date=pay_date,
                             method="neft",
-                            reference=f"UTR{rng.getrandbits(40):010x}".upper(),
+                            reference=f"HDFCN{rng.getrandbits(40):013d}",  # same RNG draw as before
                         )
                         allocate(p, [(inv, inv.total)], actor=None)
                         txns.append(
                             (
                                 pay_date,
                                 -inv.total,
-                                f"NEFT DR-{party.legal_name.upper()}",
+                                f"NEFT DR-SBIN0001234-{party.legal_name.upper()}-MUM-{p.reference}",
                                 p.reference,
                             )
                         )
@@ -478,14 +494,18 @@ class Command(BaseCommand):
                     bank_account=acct,
                     date=d,
                     amount=amt,
-                    description=rng.choice(
-                        ["UPI-MISC", "NEFT CR-UNKNOWN", "BANK CHARGES", "ATM WDL"]
+                    description=rng.choice(MISC_NARRATIONS).format(
+                        rrn=rng.randint(10**11, 10**12 - 1)
                     ),
                     reference=f"M{i}",
                     balance_after=bal,
                     sha256=hashlib.sha256(key.encode()).hexdigest(),
                 )
             )
+        for r in rows:
+            n = parse_narration(r.description)
+            r.channel, r.counterparty, r.utr = n.channel, n.counterparty[:200], n.utr[:40]
+            r.value_date = r.date
         BankTransaction.objects.bulk_create(rows)
         refresh_overdue(org.pk)
         n_pay = Payment.objects.filter(org=org).count()

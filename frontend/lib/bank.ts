@@ -11,11 +11,20 @@ const TRANSACTIONS_PAGE_SIZE = 100;
 export const BANK_MAPPINGS = ["auto", "hdfc", "hdfc_delimited", "icici", "sbi", "axis", "kotak", "generic"] as const;
 export type BankMapping = (typeof BANK_MAPPINGS)[number];
 
+export const ACCOUNT_TYPES = { current: "Current", savings: "Savings", cc: "Cash credit", od: "Overdraft" } as const;
+export type AccountType = keyof typeof ACCOUNT_TYPES;
+
+/** Channel parsed from the bank narration by the server (payments/domain/narration.py). */
+export const CHANNEL_LABEL: Record<string, string> = {
+  upi: "UPI", neft: "NEFT", rtgs: "RTGS", imps: "IMPS", card: "Card", cheque: "Cheque",
+  ach: "ACH / NACH", cash: "Cash / ATM", charges: "Bank charges", interest: "Interest", transfer: "Transfer", other: "Other",
+};
+
 export function useBankAccounts() {
   return useQuery({ queryKey: [BANK_KEY, "accounts"], queryFn: () => api<Paginated<BankAccount>>("/api/bank/accounts/") });
 }
 
-export type BankAccountInput = Pick<BankAccount, "name" | "bank" | "masked_account" | "opening_balance" | "opening_balance_date" | "is_active">;
+export type BankAccountInput = Pick<BankAccount, "name" | "bank" | "masked_account" | "ifsc" | "account_type" | "opening_balance" | "opening_balance_date" | "is_active">;
 
 export function useSaveBankAccount() {
   const client = useQueryClient();

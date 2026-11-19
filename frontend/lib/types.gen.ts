@@ -1072,8 +1072,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description `path(..., ViewSet.as_view({...}))` routes never receive the @action initkwargs, so a
-         *     declared permission_classes would silently vanish there. Apply them on every route.
+         * @description The browser lands here from the provider's consent screen, so the answer is a
+         *     redirect back to Settings → Mail, not JSON.
          */
         get: operations["mail_connect_callback_retrieve"];
         put?: never;
@@ -1364,8 +1364,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description `path(..., ViewSet.as_view({...}))` routes never receive the @action initkwargs, so a
-         *     declared permission_classes would silently vanish there. Apply them on every route.
+         * @description The browser lands here from the provider's consent screen, so the answer is a
+         *     redirect back to Settings → Mail, not JSON.
          */
         get: operations["mail_mailboxes_connect_callback_retrieve"];
         put?: never;
@@ -2141,6 +2141,14 @@ export interface components {
          * @enum {string}
          */
         AatoSourceEnum: "manual" | "inferred";
+        /**
+         * @description * `current` - Current
+         *     * `savings` - Savings
+         *     * `cc` - Cash credit
+         *     * `od` - Overdraft
+         * @enum {string}
+         */
+        AccountTypeEnum: "current" | "savings" | "cc" | "od";
         Allocation: {
             /** Format: uuid */
             readonly id: string;
@@ -2156,6 +2164,8 @@ export interface components {
             name: string;
             bank?: string;
             masked_account?: string;
+            ifsc?: string;
+            account_type?: components["schemas"]["AccountTypeEnum"];
             /** Format: decimal */
             opening_balance?: string;
             /** Format: date */
@@ -3223,6 +3233,8 @@ export interface components {
             name?: string;
             bank?: string;
             masked_account?: string;
+            ifsc?: string;
+            account_type?: components["schemas"]["AccountTypeEnum"];
             /** Format: decimal */
             opening_balance?: string;
             /** Format: date */
@@ -3797,6 +3809,11 @@ export interface components {
             reference?: string;
             /** Format: decimal */
             balance_after?: string | null;
+            /** Format: date */
+            value_date?: string | null;
+            channel?: string;
+            counterparty?: string;
+            utr?: string;
             match_status?: components["schemas"]["MatchStatusEnum"];
             /** Format: uuid */
             matched_payment?: string | null;

@@ -11,7 +11,7 @@ import { StatusBadge } from "@/components/primitives/status-badge";
 import { Button } from "@/components/ui/button";
 import { Landmark } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { useAutoMatch, useBankTransactions, useIgnoreTransaction, useMatchCandidates, useMatchTransaction, type AutoMatchResult, type MatchCandidate } from "@/lib/bank";
+import { CHANNEL_LABEL, useAutoMatch, useBankTransactions, useIgnoreTransaction, useMatchCandidates, useMatchTransaction, type AutoMatchResult, type MatchCandidate } from "@/lib/bank";
 import { ICON_STROKE } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
 import { orZero } from "@/lib/money";
@@ -129,7 +129,8 @@ export function MatchQueue({ accountId }: { accountId: string }) {
                     <span className="min-w-0">
                       <span className="block truncate">{transaction.description || "—"}</span>
                       <span className="block text-xs text-muted tabular-nums">
-                        {formatDate(transaction.date)} · {transaction.reference || "no ref"}
+                        {formatDate(transaction.date)} · {transaction.channel ? CHANNEL_LABEL[transaction.channel] ?? transaction.channel : "—"}
+                        {transaction.counterparty ? ` · ${transaction.counterparty}` : ""}
                       </span>
                     </span>
                     <MoneyText value={orZero(transaction.amount)} className={cn("shrink-0 font-medium", isCredit(transaction) ? "text-success" : "text-danger")} />
@@ -189,6 +190,10 @@ export function MatchQueue({ accountId }: { accountId: string }) {
                     <div className="flex justify-between gap-3"><dt className="text-muted">Date</dt><dd className="tabular-nums">{formatDate(selected.date)}</dd></div>
                     <div className="flex justify-between gap-3"><dt className="text-muted">Amount</dt><dd><MoneyText value={orZero(selected.amount)} className={isCredit(selected) ? "text-success" : "text-danger"} /></dd></div>
                     <div className="flex justify-between gap-3"><dt className="text-muted">Balance after</dt><dd>{selected.balance_after ? <MoneyText value={selected.balance_after} /> : "—"}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="text-muted">Value date</dt><dd className="tabular-nums">{selected.value_date ? formatDate(selected.value_date) : "—"}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="text-muted">Channel</dt><dd>{selected.channel ? CHANNEL_LABEL[selected.channel] ?? selected.channel : "—"}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="text-muted">Counterparty</dt><dd className="truncate text-right">{selected.counterparty || "—"}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="text-muted">UTR / RRN</dt><dd className="font-mono text-xs">{selected.utr || "—"}</dd></div>
                     <div className="flex justify-between gap-3"><dt className="text-muted">Reference</dt><dd className="font-mono text-xs">{selected.reference || "—"}</dd></div>
                     <div className="flex justify-between gap-3"><dt className="text-muted">Status</dt><dd><StatusBadge status={selected.match_status} /></dd></div>
                   </dl>

@@ -1,5 +1,6 @@
 """Bank statement import: per-bank column mappings, sha256 per row, signed amounts."""
 
+import datetime as dt
 import hashlib
 import re
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ from typing import Any
 
 from django.db import IntegrityError, transaction
 
+from apps.payments.domain.narration import parse_narration
 from apps.payments.models import (
     BankAccount,
     BankBalanceSnapshot,
@@ -37,6 +39,7 @@ class ColumnMapping:
     reference: str | None
     balance: str | None
     date_formats: tuple[str, ...]
+    value_date: str | None = None
 
 
 # Column headers as they appear in the bank's own export (matched after normalise_header).
@@ -65,6 +68,7 @@ MAPPINGS: dict[str, ColumnMapping] = {
         "Chq./Ref.No.",
         "Closing Balance",
         DATE_FORMATS,
+        "Value Dt",
     ),
     # NetBanking → Download → "Delimited" (.txt): different names, space-padded headers.
     "hdfc_delimited": ColumnMapping(
@@ -77,6 +81,7 @@ MAPPINGS: dict[str, ColumnMapping] = {
         "Chq/Ref Number",
         "Closing Balance",
         DATE_FORMATS,
+        "Value Dat",
     ),
     "icici": ColumnMapping(
         "icici",
@@ -88,6 +93,7 @@ MAPPINGS: dict[str, ColumnMapping] = {
         "Cheque Number",
         "Balance (INR )",
         DATE_FORMATS,
+        "Value Date",
     ),
     "sbi": ColumnMapping(
         "sbi",
@@ -202,7 +208,16 @@ def read_rows(
     return rows, detect_mapping(set(rows[0].keys())) if rows else None
 
 
-MAPPED_FIELDS = ("date", "description", "debit", "credit", "amount", "reference", "balance")
+MAPPED_FIELDS = (
+    "date",
+    "description",
+    "debit",
+    "credit",
+    "amount",
+    "reference",
+    "balance",
+    "value_date",
+)
 
 
 def _columns_present(m: ColumnMapping, headers: set[str]) -> int:
@@ -231,6 +246,7 @@ class ParsedRow:
     reference: str
     balance_after: Decimal | None
     sha256: str
+    value_date: dt.date | None = None
 
 
 def parse_rows(
@@ -263,10 +279,16 @@ def _parse_row(
         credit = _dec(r.get(col["credit"])) if "credit" in col else None
         amount = (credit or Decimal("0")) - (debit or Decimal("0"))
     bal = _dec(r.get(col["balance"])) if "balance" in col else None
+    raw_value_date = r.get(col["value_date"]) if "value_date" in col else None
+    value_date = _date(raw_value_date, mapping.date_formats) if raw_value_date else None
     key = f"{account_id}|{d.isoformat()}|{amount}|{desc}|{ref}"
-    return ParsedRow(
-        d, amount, desc[:500], ref[:100], bal, hashlib.sha256(key.encode()).hexdigest()
-    )
+    sha = hashlib.sha256(key.encode()).hexdigest()
+    return ParsedRow(d, amount, desc[:500], ref[:100], bal, sha, value_date)
+
+
+def _narration_fields(description: str) -> dict[str, str]:
+    n = parse_narration(description)
+    return {"channel": n.channel, "counterparty": n.counterparty[:200], "utr": n.utr[:40]}
 
 
 def import_statement(
@@ -315,6 +337,8 @@ def import_statement(
                         reference=p.reference,
                         balance_after=p.balance_after,
                         sha256=p.sha256,
+                        value_date=p.value_date,
+                        **_narration_fields(p.description),
                     )
                 imported += 1
             except IntegrityError:

@@ -1,3 +1,4 @@
+import re
 from decimal import Decimal
 
 from rest_framework import serializers
@@ -54,7 +55,16 @@ class AllocateSerializer(serializers.Serializer):
     items = AllocateItemSerializer(many=True, allow_empty=False)
 
 
+IFSC = re.compile(r"^[A-Z]{4}0[A-Z0-9]{6}$")
+
+
 class BankAccountSerializer(serializers.ModelSerializer):
+    def validate_ifsc(self, value: str) -> str:
+        value = value.strip().upper()
+        if value and not IFSC.match(value):
+            raise serializers.ValidationError("IFSC is 11 characters, e.g. HDFC0001234.")
+        return value
+
     class Meta:
         model = BankAccount
         fields = [
@@ -62,6 +72,8 @@ class BankAccountSerializer(serializers.ModelSerializer):
             "name",
             "bank",
             "masked_account",
+            "ifsc",
+            "account_type",
             "opening_balance",
             "opening_balance_date",
             "is_active",
@@ -97,6 +109,10 @@ class TransactionSerializer(serializers.ModelSerializer):
             "description",
             "reference",
             "balance_after",
+            "value_date",
+            "channel",
+            "counterparty",
+            "utr",
             "match_status",
             "matched_payment",
             "created_at",

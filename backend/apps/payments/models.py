@@ -33,10 +33,21 @@ class MatchStatus(models.TextChoices):
     IGNORED = "ignored"
 
 
+class AccountType(models.TextChoices):
+    CURRENT = "current"
+    SAVINGS = "savings"
+    CC = "cc", "Cash credit"
+    OD = "od", "Overdraft"
+
+
 class BankAccount(TenantModel):
     name = models.CharField(max_length=100)
     bank = models.CharField(max_length=100, blank=True)
     masked_account = models.CharField(max_length=30, blank=True)
+    ifsc = models.CharField(max_length=11, blank=True)
+    account_type = models.CharField(
+        max_length=10, choices=AccountType.choices, default=AccountType.CURRENT
+    )
     opening_balance = money()
     opening_balance_date = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
@@ -70,6 +81,11 @@ class BankTransaction(BaseModel):
     description = models.CharField(max_length=500, blank=True)
     reference = models.CharField(max_length=100, blank=True)
     balance_after = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    value_date = models.DateField(null=True, blank=True)
+    # parsed from the narration (payments/domain/narration.py); informational
+    channel = models.CharField(max_length=10, blank=True)
+    counterparty = models.CharField(max_length=200, blank=True)
+    utr = models.CharField(max_length=40, blank=True)
     sha256 = models.CharField(max_length=64)
     matched_payment = models.OneToOneField(
         "payments.Payment",
