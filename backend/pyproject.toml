@@ -29,6 +29,7 @@ dependencies = [
     "msal>=1.38.0",
     "bleach>=6.4.0",
     "cryptography>=50.0.1",
+    "xlrd>=2.0.2",
 ]
 
 [dependency-groups]

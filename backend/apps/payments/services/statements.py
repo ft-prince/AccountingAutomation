@@ -66,6 +66,18 @@ MAPPINGS: dict[str, ColumnMapping] = {
         "Closing Balance",
         DATE_FORMATS,
     ),
+    # NetBanking → Download → "Delimited" (.txt): different names, space-padded headers.
+    "hdfc_delimited": ColumnMapping(
+        "hdfc_delimited",
+        "Date",
+        "Narration",
+        "Debit Amount",
+        "Credit Amount",
+        None,
+        "Chq/Ref Number",
+        "Closing Balance",
+        DATE_FORMATS,
+    ),
     "icici": ColumnMapping(
         "icici",
         "Transaction Date",
@@ -154,6 +166,17 @@ def _date(v: Any, formats: tuple[str, ...]) -> date:
     raise StatementError(f"unparseable date: {v!r}")
 
 
+def _is_continuation(r: dict[str, Any], col: dict[str, str]) -> bool:
+    """HDFC XLS/PDF wrap a long narration onto a dateless row with nothing else in it."""
+    if r.get(col["date"]) not in (None, ""):
+        return False
+    text = str(r.get(col["description"]) or "").strip()
+    if not text or set(text) == {"*"}:
+        return False
+    others = (v for k, v in r.items() if k not in (col["description"], col.get("reference")))
+    return all(v in (None, "") for v in others)
+
+
 def _is_data_row(r: dict[str, Any], mapping: ColumnMapping) -> bool:
     """Skip preamble/summary/separator rows ('Opening Balance', '****', narration wrap-arounds)."""
     v = r.get(normalise_header(mapping.date))
@@ -179,10 +202,24 @@ def read_rows(
     return rows, detect_mapping(set(rows[0].keys())) if rows else None
 
 
+MAPPED_FIELDS = ("date", "description", "debit", "credit", "amount", "reference", "balance")
+
+
+def _columns_present(m: ColumnMapping, headers: set[str]) -> int:
+    return sum(
+        1 for f in MAPPED_FIELDS if getattr(m, f) and normalise_header(getattr(m, f)) in headers
+    )
+
+
 def detect_mapping(headers: set[str]) -> ColumnMapping:
-    for m in MAPPINGS.values():
-        if normalise_header(m.date) in headers and normalise_header(m.description) in headers:
-            return m
+    """Banks share 'Date'/'Narration'; the mapping covering the most columns wins."""
+    candidates = [
+        m
+        for m in MAPPINGS.values()
+        if normalise_header(m.date) in headers and normalise_header(m.description) in headers
+    ]
+    if candidates:
+        return max(candidates, key=lambda m: _columns_present(m, headers))
     raise StatementError(f"No bank mapping matches columns: {sorted(h for h in headers if h)}")
 
 
@@ -201,30 +238,35 @@ def parse_rows(
 ) -> list[ParsedRow]:
     col = {
         name: normalise_header(getattr(mapping, name))
-        for name in ("date", "description", "reference", "amount", "debit", "credit", "balance")
+        for name in MAPPED_FIELDS
         if getattr(mapping, name)
     }
-    out: list[ParsedRow] = []
+    merged: list[tuple[dict[str, Any], str]] = []  # (row, full narration)
     for r in rows:
-        if not _is_data_row(r, mapping):
-            continue
-        d = _date(r.get(col["date"]), mapping.date_formats)
-        desc = str(r.get(col["description"]) or "").strip()
-        ref = str(r.get(col["reference"]) or "").strip() if "reference" in col else ""
-        if "amount" in col and r.get(col["amount"]) not in (None, ""):
-            amount = _dec(r.get(col["amount"]), signed=True) or Decimal("0")
-        else:
-            debit = _dec(r.get(col["debit"])) if "debit" in col else None
-            credit = _dec(r.get(col["credit"])) if "credit" in col else None
-            amount = (credit or Decimal("0")) - (debit or Decimal("0"))
-        bal = _dec(r.get(col["balance"])) if "balance" in col else None
-        key = f"{account_id}|{d.isoformat()}|{amount}|{desc}|{ref}"
-        out.append(
-            ParsedRow(
-                d, amount, desc[:500], ref[:100], bal, hashlib.sha256(key.encode()).hexdigest()
-            )
-        )
-    return out
+        if merged and _is_continuation(r, col):
+            row, desc = merged[-1]
+            merged[-1] = (row, f"{desc} {str(r[col['description']]).strip()}")
+        elif _is_data_row(r, mapping):
+            merged.append((r, str(r.get(col["description"]) or "").strip()))
+    return [_parse_row(r, desc, col, mapping, account_id) for r, desc in merged]
+
+
+def _parse_row(
+    r: dict[str, Any], desc: str, col: dict[str, str], mapping: ColumnMapping, account_id: str
+) -> ParsedRow:
+    d = _date(r.get(col["date"]), mapping.date_formats)
+    ref = str(r.get(col["reference"]) or "").strip() if "reference" in col else ""
+    if "amount" in col and r.get(col["amount"]) not in (None, ""):
+        amount = _dec(r.get(col["amount"]), signed=True) or Decimal("0")
+    else:
+        debit = _dec(r.get(col["debit"])) if "debit" in col else None
+        credit = _dec(r.get(col["credit"])) if "credit" in col else None
+        amount = (credit or Decimal("0")) - (debit or Decimal("0"))
+    bal = _dec(r.get(col["balance"])) if "balance" in col else None
+    key = f"{account_id}|{d.isoformat()}|{amount}|{desc}|{ref}"
+    return ParsedRow(
+        d, amount, desc[:500], ref[:100], bal, hashlib.sha256(key.encode()).hexdigest()
+    )
 
 
 def import_statement(

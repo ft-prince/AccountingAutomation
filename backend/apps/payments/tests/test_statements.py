@@ -1,6 +1,7 @@
 import io
 import re
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -106,7 +107,7 @@ def test_import_endpoint_and_org_scope(client_a, client_b, org_a) -> None:  # ty
         {"account": str(acct.id), "mapping": "nope", "file": SimpleUploadedFile("h.csv", b"x")},
     )
     assert r.status_code == 400
-    assert len(MAPPINGS) == 6
+    assert len(MAPPINGS) == 7
 
 
 # ---------------------------------------------------------------- real-world export shapes
@@ -154,10 +155,61 @@ def test_icici_xls_is_really_html(org_a) -> None:  # type: ignore[no-untyped-def
     assert imp.mapping == "icici" and imp.rows_imported == 2
 
 
-def test_legacy_binary_xls_is_refused(org_a) -> None:  # type: ignore[no-untyped-def]
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_hdfc_binary_xls_imports_with_wrapped_narration(org_a) -> None:  # type: ignore[no-untyped-def]
     acct = BankAccountFactory(org=org_a.org)
-    with pytest.raises(StatementError, match="Legacy binary .xls"):
+    data = (FIXTURES / "hdfc_statement.xls").read_bytes()
+    imp = import_statement(acct, data=data, filename="Acct_Statement.xls", fmt="xls")
+    assert imp.mapping == "hdfc" and imp.rows_imported == 2
+    neft = BankTransaction.objects.get(bank_account=acct, date="2026-08-01")
+    assert neft.amount == Decimal("11800.00")
+    assert neft.description == "NEFT CR-ICIC0000104-ACME WIDGETS PRIVATE LIMITED-INV 1042"
+    assert neft.balance_after == Decimal("250000.00")
+    aws = BankTransaction.objects.get(bank_account=acct, date="2026-08-02")
+    assert (aws.amount, aws.reference) == (Decimal("-4720.00"), "000098765")
+
+
+def test_corrupt_binary_xls_gives_clear_error(org_a) -> None:  # type: ignore[no-untyped-def]
+    acct = BankAccountFactory(org=org_a.org)
+    with pytest.raises(StatementError, match="Could not read .xls"):
         import_statement(acct, data=b"\xd0\xcf\x11\xe0\xa1\xb1", filename="s.xls", fmt="xls")
+
+
+# Real export pads every cell with spaces; kept short here for line length.
+HDFC_DELIMITED = (
+    "\n  Date   ,Narration      ,Value Dat ,Debit Amount  ,Credit Amount ,Chq/Ref Number ,"
+    "Closing Balance\n"
+    "  01/08/26 ,NEFT CR-ICIC0000104-ACME WIDGETS-UTR123 ,01/08/26 ,0.00  ,11800.00 ,"
+    "CITIN26081234  ,250000.00\n"
+    "  02/08/26 ,UPI-AWS INDIA-AWS@ICICI-98765 ,02/08/26 ,4720.00  ,0.00 ,000098765  ,245280.00\n"
+)
+
+
+def test_hdfc_delimited_txt_format(org_a) -> None:  # type: ignore[no-untyped-def]
+    acct = BankAccountFactory(org=org_a.org)
+    imp = import_statement(acct, data=HDFC_DELIMITED.encode(), filename="Acct.txt", fmt="csv")
+    assert imp.mapping == "hdfc_delimited" and imp.rows_imported == 2
+    amounts = sorted(
+        BankTransaction.objects.filter(bank_account=acct).values_list("amount", flat=True)
+    )
+    assert amounts == [Decimal("-4720.00"), Decimal("11800.00")]
+    assert BankTransaction.objects.get(amount=Decimal("11800.00")).reference == "CITIN26081234"
+
+
+def test_wrapped_narration_csv_joins_and_footer_not_swallowed(org_a) -> None:  # type: ignore[no-untyped-def]
+    csv = (
+        "Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance\n"
+        "01/08/26,IMPS-612345-BETA SOLUTIONS,612345,01/08/26,,500.00,1500.00\n"
+        ",PVT LTD-SETTLEMENT,,,,,\n"
+        "************,************,,,,,\n"
+        ",,,,Opening Balance,Dr Count,Cr Count\n"
+    )
+    acct = BankAccountFactory(org=org_a.org)
+    import_statement(acct, data=csv.encode(), filename="s.csv", fmt="csv")
+    tx = BankTransaction.objects.get(bank_account=acct)
+    assert tx.description == "IMPS-612345-BETA SOLUTIONS PVT LTD-SETTLEMENT"
 
 
 def test_header_case_and_spacing_tolerant(org_a) -> None:  # type: ignore[no-untyped-def]
@@ -224,3 +276,26 @@ def test_no_data_rows_under_header(org_a) -> None:  # type: ignore[no-untyped-de
     csv = "date,description,amount\nOpening Balance,,100\n"
     with pytest.raises(StatementError, match="no transaction rows"):
         import_statement(acct, data=csv.encode(), filename="s.csv", fmt="csv")
+
+
+def test_hdfc_pdf_with_squashed_headers(org_a) -> None:  # type: ignore[no-untyped-def]
+    rows = [
+        [
+            "Date",
+            "Narration",
+            "Chq./Ref.No.",
+            "ValueDt",
+            "WithdrawalAmt.",
+            "DepositAmt.",
+            "ClosingBalance",
+        ],
+        ["01/08/26", "NEFT CR-ACME", "UTR123", "01/08/26", "", "11,800.00", "2,50,000.00"],
+        ["", "WIDGETS LTD", "", "", "", "", ""],
+        ["02/08/26", "UPI-AWS INDIA", "98765", "02/08/26", "4,720.00", "", "2,45,280.00"],
+    ]
+    acct = BankAccountFactory(org=org_a.org)
+    data = _table_pdf(rows, [30, 80, 230, 300, 350, 430, 500])
+    imp = import_statement(acct, data=data, filename="s.pdf", fmt="pdf")
+    assert imp.mapping == "hdfc" and imp.rows_imported == 2
+    tx = BankTransaction.objects.get(bank_account=acct, date="2026-08-01")
+    assert (tx.amount, tx.description) == (Decimal("11800.00"), "NEFT CR-ACME WIDGETS LTD")

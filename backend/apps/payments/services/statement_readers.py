@@ -18,9 +18,9 @@ class StatementError(ValueError):
 
 
 def normalise_header(h: Any) -> str:
-    """'Withdrawal Amount (INR )' and 'withdrawal amount(inr)' are the same column."""
-    s = re.sub(r"\s+", " ", str(h or "")).strip().lower()
-    return re.sub(r"\s*([()./])\s*", r"\1", s)
+    """'Withdrawal Amount (INR )', 'withdrawal amount(inr)' and HDFC PDF's squashed
+    'WithdrawalAmt.' vs 'Withdrawal Amt.' are the same column: all whitespace goes."""
+    return re.sub(r"\s+", "", str(h or "")).lower()
 
 
 def format_for(filename: str, data: bytes) -> str:
@@ -81,11 +81,27 @@ class _TableParser(HTMLParser):
             self._cell.append(data)
 
 
+def _binary_xls_grid(data: bytes) -> list[list[Any]]:
+    """HDFC NetBanking's 'XLS' download is genuine BIFF8. Numbers come back as floats from
+    xlrd; repr() of a float holding 2-decimal rupees round-trips exactly, and _dec parses
+    the string into Decimal, so no float arithmetic ever touches the amount."""
+    import xlrd
+
+    try:
+        sheet = xlrd.open_workbook(file_contents=data).sheet_by_index(0)
+    except xlrd.XLRDError as exc:
+        raise StatementError(f"Could not read .xls: {exc}") from exc
+    except Exception as exc:  # xlrd raises bare struct/assertion errors on truncated files
+        raise StatementError(f"Could not read .xls: file is damaged ({exc})") from exc
+    return [
+        [repr(v) if isinstance(v, float) else v for v in sheet.row_values(r)]
+        for r in range(sheet.nrows)
+    ]
+
+
 def _xls_grid(data: bytes) -> list[list[Any]]:
     if data[:4] == OLE2_MAGIC:
-        raise StatementError(
-            "Legacy binary .xls is not supported — download the statement as CSV, XLSX or PDF."
-        )
+        return _binary_xls_grid(data)
     text = data.decode("utf-8-sig", errors="replace")
     if text.lstrip()[:1] == "<":
         parser = _TableParser()

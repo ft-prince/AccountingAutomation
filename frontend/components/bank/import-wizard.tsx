@@ -16,7 +16,7 @@ import { toastApiError } from "@/lib/toast";
 import type { BankAccount } from "@/lib/types";
 
 const PREVIEW_BYTES = 64 * 1024;
-const MAPPING_LABEL: Record<BankMapping, string> = { auto: "Detect automatically", hdfc: "HDFC", icici: "ICICI", sbi: "SBI", axis: "Axis", kotak: "Kotak", generic: "Generic (date, description, amount)" };
+const MAPPING_LABEL: Record<BankMapping, string> = { auto: "Detect automatically", hdfc: "HDFC (XLS, CSV, PDF)", hdfc_delimited: "HDFC Delimited (.txt)", icici: "ICICI", sbi: "SBI", axis: "Axis", kotak: "Kotak", generic: "Generic (date, description, amount)" };
 const isPdf = (file: File | null) => file !== null && (/\.pdf$/i.test(file.name) || file.type === "application/pdf");
 
 export interface ImportWizardProps {

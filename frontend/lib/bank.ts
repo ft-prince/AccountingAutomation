@@ -8,7 +8,7 @@ import type { BankAccount, BankTransaction, MatchStatus, StatementImport } from 
 export const BANK_KEY = "bank";
 const TRANSACTIONS_PAGE_SIZE = 100;
 
-export const BANK_MAPPINGS = ["auto", "hdfc", "icici", "sbi", "axis", "kotak", "generic"] as const;
+export const BANK_MAPPINGS = ["auto", "hdfc", "hdfc_delimited", "icici", "sbi", "axis", "kotak", "generic"] as const;
 export type BankMapping = (typeof BANK_MAPPINGS)[number];
 
 export function useBankAccounts() {
