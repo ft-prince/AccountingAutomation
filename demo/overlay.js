@@ -1,5 +1,5 @@
 // Injected into every page of the recording: title cards, lower-third caption, a visible
-// cursor (headless Chromium draws none), and privacy masking of real mailbox data.
+// cursor (headless Chromium draws none).
 (() => {
   const ACCENT = "#E8562A";
   const INK = "#1F1B16";
@@ -26,8 +26,6 @@
     #__demo-card h1{font:600 54px/1.1 Georgia,serif;margin:18px 0 14px;text-align:center;max-width:1100px}
     #__demo-card p{font:400 22px/1.45 system-ui;color:#5b544b;max-width:900px;text-align:center;margin:0}
     #__demo-card .bar{width:90px;height:5px;background:${ACCENT};border-radius:3px;margin-top:28px}
-    .__demo-blur{filter:blur(7px)!important}
-    .__demo-hide{display:none!important}
   `;
 
   function el(id, tag = "div") {
@@ -47,20 +45,6 @@
     const { label, text } = JSON.parse(saved);
     n.innerHTML = `<b>${label}</b>${text}`;
     requestAnimationFrame(() => n.classList.add("on"));
-  }
-
-  // Real Gmail data must not appear in a demo video.
-  function mask() {
-    if (location.pathname.startsWith("/dashboard")) {
-      for (const h of document.querySelectorAll("main h2, main h3, main p, main span")) {
-        if (h.textContent.trim() === "Mailbox") h.closest("section,article,div.rounded-card,div[class*='rounded']")?.classList.add("__demo-blur");
-      }
-    }
-    if (location.pathname === "/inbox") {
-      for (const row of document.querySelectorAll("main li, main tr, main a")) {
-        if (row.textContent.includes("Unresolved party")) row.classList.add("__demo-hide");
-      }
-    }
   }
 
   window.__demo = {
@@ -91,8 +75,6 @@
     addEventListener("mousedown", () => cur.classList.add("down"), true);
     addEventListener("mouseup", () => cur.classList.remove("down"), true);
     renderCaption();
-    mask();
-    setInterval(mask, 250);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

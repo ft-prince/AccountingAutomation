@@ -18,6 +18,12 @@ ROWS = [  # date, narration (list = wrapped onto a 2nd row), ref, debit, credit
     ("13/11/26", "ACH D- TP ACH ICICIPRULIFE-8811223344", "0000008811223344", "4500.00", ""),
     ("14/11/26", "NEFT CR-SBIN0000300-ASHOK LEYLAND TELEMETRY-NEXREN AI-SBIN426318009876", "SBIN426318009876", "", "137824.00"),
     ("17/11/26", "NEFT CHGS INCL GST", "", "5.90", ""),
+    # v2 take: rows above were imported in v1 and dedupe; these are new
+    ("18/11/26", "NEFT CR-HDFC0000240-HINDALCO SENSORS-NEXREN AI-HDFCN52026111800451", "HDFCN52026111800451", "", "154344.00"),
+    ("18/11/26", "UPI-BHARAT FORGE ANALYTICS-BFA.PAY@AXISBANK-UTIB0000100-632211223344-INV 0227", "0000632211223344", "", "140125.00"),
+    ("19/11/26", ["RTGS CR-DEUT0784PBC-SIEMENS INDIA PARTNER PRIVATE LIMITED-NEXREN", "AI-DEUTR52026111900987654"], "DEUTR52026111900987654", "", "519200.00"),
+    ("19/11/26", "NEFT DR-CITI0100000-ELEMENT14 INDIA-NETBANK, MUM-N323260077665544-ELE-00111", "N323260077665544", "102424.00", ""),
+    ("19/11/26", "IMPS-632398765401-MAHINDRA AUTOMATION-MAHB-XXXXXXXX2201-NX 0113", "0000632398765401", "", "276120.00"),
 ]
 
 wb = xlwt.Workbook()
@@ -34,7 +40,7 @@ put("NEXREN AI PRIVATE LIMITED", "", "", "", "Statement of accounts")
 put("Account Branch :", "ANDHERI EAST, MUMBAI")
 put("Account No :", "50200012344321", "", "", "A/C Open Date :", "03/07/2025")
 put("Account Type :", "CURRENT ACCOUNT", "", "", "RTGS/NEFT IFSC :", "HDFC0000060")
-put("From :", "01/11/2026", "To :", "17/11/2026")
+put("From :", "01/11/2026", "To :", "19/11/2026")
 put()
 put("Date", "Narration", "Chq./Ref.No.", "Value Dt", "Withdrawal Amt.", "Deposit Amt.", "Closing Balance")
 put(*["*" * 12] * 7)

@@ -2,6 +2,7 @@
 //   node record.mjs                 all scenes
 //   SCENES=06,09 node record.mjs    only some (still a new version folder)
 //   DRAFT=1 node record.mjs         rehearsal into videos/_draft (overwritten each time)
+//   REJOIN=v2 node record.mjs       rebuild videos/v2/full.mp4 from its clips
 // Needs the stack on BASE with demo data (generate_demo_data + seed_demo_mail).
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -27,9 +28,12 @@ async function settle(page) {
   await pause(page, 600);
 }
 
+const READY = new WeakMap(); // page → ms from recording start to first rendered page
+
 async function go(page, path) {
   await page.goto(BASE + path);
   await settle(page);
+  if (!READY.has(page)) READY.set(page, Date.now() - page.__startedAt);
 }
 
 async function caption(page, label, text, hold = 2600) {
@@ -65,13 +69,11 @@ async function type(page, locator, text) {
   await pause(page, 500);
 }
 
-async function scroll(page, dy, steps = 6) {
-  await page.mouse.move(800, 500, { steps: 8 });
-  for (let i = 0; i < steps; i++) {
-    await page.mouse.wheel(0, dy / steps);
-    await pause(page, 140);
-  }
-  await pause(page, 700);
+async function scroll(page, dy) {
+  await page.mouse.move(800, 500, { steps: 12 });
+  await page.evaluate((y) => window.scrollBy({ top: y, behavior: "smooth" }), dy);
+  await page.evaluate((y) => document.querySelector("main")?.scrollBy({ top: y, behavior: "smooth" }), dy);
+  await pause(page, 1400);
 }
 
 // ------------------------------------------------------------------ scenes
@@ -169,7 +171,7 @@ const SCENES = [
       await pointAt(page, page.locator("#import-mapping"));
       await caption(page, "Import statement", "Format detection picks HDFC automatically; the HDFC Delimited layout is also supported.", 2600);
       await click(page, page.getByRole("dialog").getByRole("button", { name: "Import", exact: true }), 2500);
-      await caption(page, "Import statement", "Rows are hashed — re-importing the same statement adds nothing.", 3200);
+      await caption(page, "Import statement", "Rows already imported are recognised by their hash and skipped — only new transactions are added.", 3200);
       const close = page.getByRole("dialog").getByRole("button", { name: /done|close/i }).first();
       if (await close.isVisible().catch(() => false)) await click(page, close);
       else await page.keyboard.press("Escape");
@@ -177,7 +179,7 @@ const SCENES = [
 
       await scroll(page, 380);
       await caption(page, "Match queue", "Each narration is parsed: channel, counterparty and UTR / RRN — UPI, NEFT, RTGS, IMPS, cheque, card, ACH.", 3600);
-      for (const name of ["TATA STEEL", "GODREJ", "MAKEMYTRIP"]) {
+      for (const name of ["SIEMENS", "BHARAT FORGE", "MAHINDRA"]) {
         const row = page.locator("ul[aria-label='Unmatched transactions'] li").filter({ hasText: name }).first();
         if (await row.isVisible().catch(() => false)) {
           await click(page, row, 1800);
@@ -224,7 +226,9 @@ const SCENES = [
       await click(page, page.getByText("Payment released").first(), 1500);
       await settle(page);
       await caption(page, "Drafted reply", "A reply is drafted from the books — nothing is sent without a human approving it.", 4000);
-      await page.goBack();
+      // In-app link, not browser back: no full reload, so no blank frame.
+      await click(page, page.getByRole("link", { name: /inbox/i }).first(), 600);
+      await page.locator("main select").first().selectOption("awaiting_review");
       await settle(page);
       await click(page, page.getByText("URGENT: updated remittance").first(), 1500);
       await settle(page);
@@ -284,8 +288,33 @@ function nextVersionDir() {
   return dir;
 }
 
-function toMp4(webm, mp4) {
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", webm, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart", mp4]);
+const FADE = 0.8; // seconds of cross-fade between clips
+
+function toMp4(webm, mp4, trimMs) {
+  const start = Math.max(0, trimMs / 1000 - 0.2).toFixed(2);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", start, "-i", webm, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart", mp4]);
+}
+
+function duration(file) {
+  return Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString().trim());
+}
+
+// Each clip fades into the next; the whole film fades in from and out to the cream paper colour.
+function joinWithCrossfades(clips, outFile) {
+  const inputs = clips.flatMap((c) => ["-i", c]);
+  const durations = clips.map(duration);
+  const total = durations.reduce((a, b) => a + b, 0) - FADE * (clips.length - 1);
+  const parts = [];
+  let last = "[0:v]";
+  let offset = 0;
+  for (let i = 1; i < clips.length; i++) {
+    offset += durations[i - 1] - FADE;
+    const label = `[x${i}]`;
+    parts.push(`${last}[${i}:v]xfade=transition=fade:duration=${FADE}:offset=${offset.toFixed(3)}${label}`);
+    last = label;
+  }
+  parts.push(`${last}fade=t=in:st=0:d=0.6:color=0xF7F2EA,fade=t=out:st=${(total - 0.8).toFixed(3)}:d=0.8:color=0xF7F2EA,format=yuv420p[v]`);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...inputs, "-filter_complex", parts.join(";"), "-map", "[v]", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-r", "30", "-movflags", "+faststart", outFile]);
 }
 
 async function login(browser) {
@@ -301,7 +330,17 @@ async function login(browser) {
   return state;
 }
 
+// REJOIN=v2 node record.mjs → rebuild videos/v2/full.mp4 from the clips in that folder
+// (after swapping in a re-recorded clip).
+function rejoin(version) {
+  const dir = join(ROOT, version);
+  const clips = readdirSync(dir).filter((f) => /^\d\d-.*\.mp4$/.test(f)).sort().map((f) => join(dir, f));
+  joinWithCrossfades(clips, join(dir, "full.mp4"));
+  console.log(`→ ${dir}/full.mp4 rebuilt from ${clips.length} clips`);
+}
+
 async function main() {
+  if (process.env.REJOIN) return rejoin(process.env.REJOIN);
   const only = process.env.SCENES?.split(",").map((s) => s.trim());
   const scenes = only ? SCENES.filter((s) => only.some((o) => s.key.startsWith(o))) : SCENES;
   const out = nextVersionDir();
@@ -314,6 +353,7 @@ async function main() {
     const ctx = await browser.newContext({ viewport: SIZE, storageState, recordVideo: { dir: raw, size: SIZE } });
     await ctx.addInitScript(OVERLAY);
     const page = await ctx.newPage();
+    page.__startedAt = Date.now();
     process.stdout.write(`● ${scene.key} … `);
     try {
       await scene.run(page);
@@ -328,13 +368,11 @@ async function main() {
     const webm = join(raw, `${scene.key}.webm`);
     renameSync(await video.path(), webm);
     const mp4 = join(out, `${scene.key}.mp4`);
-    toMp4(webm, mp4);
+    toMp4(webm, mp4, READY.get(page) ?? 0);
     clips.push(mp4);
   }
   await browser.close();
-  const list = join(raw, "concat.txt");
-  writeFileSync(list, clips.map((c) => `file '${c}'`).join("\n"));
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", join(out, "full.mp4")]);
+  joinWithCrossfades(clips, join(out, "full.mp4"));
   rmSync(raw, { recursive: true, force: true });
   writeFileSync(join(out, "README.txt"), `Recorded ${new Date().toISOString()} from ${BASE}\nScenes: ${scenes.map((s) => s.key).join(", ")}\n${failures.length ? `FAILED: ${failures.join("; ")}\n` : "All scenes ok.\n"}`);
   console.log(`\n→ ${out}${failures.length ? `  (${failures.length} scene(s) failed)` : ""}`);
