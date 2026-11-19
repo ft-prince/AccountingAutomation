@@ -83,8 +83,9 @@ class _TableParser(HTMLParser):
 
 def _binary_xls_grid(data: bytes) -> list[list[Any]]:
     """HDFC NetBanking's 'XLS' download is genuine BIFF8. Numbers come back as floats from
-    xlrd; repr() of a float holding 2-decimal rupees round-trips exactly, and _dec parses
-    the string into Decimal, so no float arithmetic ever touches the amount."""
+    xlrd; formatting to 2 places gives the same text a CSV export carries ('11800.00'), so
+    the row hash matches across formats and _dec parses it into Decimal with no float maths.
+    Dates in this export are text cells, so nothing else is numeric."""
     import xlrd
 
     try:
@@ -94,7 +95,7 @@ def _binary_xls_grid(data: bytes) -> list[list[Any]]:
     except Exception as exc:  # xlrd raises bare struct/assertion errors on truncated files
         raise StatementError(f"Could not read .xls: file is damaged ({exc})") from exc
     return [
-        [repr(v) if isinstance(v, float) else v for v in sheet.row_values(r)]
+        [f"{v:.2f}" if isinstance(v, float) else v for v in sheet.row_values(r)]
         for r in range(sheet.nrows)
     ]
 

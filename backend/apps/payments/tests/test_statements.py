@@ -319,3 +319,16 @@ def test_bank_account_ifsc_validated(client_a) -> None:  # type: ignore[no-untyp
     )
     assert ok.status_code == 201, ok.json()
     assert (ok.json()["ifsc"], ok.json()["account_type"]) == ("HDFC0001234", "od")
+
+
+def test_xls_and_csv_of_same_statement_dedupe(org_a) -> None:  # type: ignore[no-untyped-def]
+    """Excel cells are floats; they must hash exactly like the CSV text '11800.00'."""
+    acct = BankAccountFactory(org=org_a.org)
+    xls = (FIXTURES / "hdfc_statement.xls").read_bytes()
+    import_statement(acct, data=xls, filename="s.xls", fmt="xls")
+    csv = (
+        "Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance\n"
+        "02/08/26,UPI-AMAZON WEB SERVICES-AWS@ICICI-98765,000098765,02/08/26,4720.00,,245280.00\n"
+    )
+    imp = import_statement(acct, data=csv.encode(), filename="s.csv", fmt="csv")
+    assert (imp.rows_imported, imp.rows_duplicate) == (0, 1)
