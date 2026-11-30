@@ -660,6 +660,8 @@ G2 Inward invoice, on confirm, dated invoice_date. Per line, ITC is claimable
    (3.1(d) liability); the input side follows the claimable rule above
    (4(A)(3)). Lines without a category post to 5900 Uncategorised Expenses.
    round_off > 0 → Dr Round Off; round_off < 0 → Cr Round Off.
+   G1/G2 use the invoice's lines; an invoice with no lines posts from its
+   header totals as one uncategorised line.
 G3 Payment received, dated payment.date: Dr cash ledger, Cr customer
    receivable (Sundry Debtors when the payment has no party).
 G4 Payment made: Dr vendor payable (Sundry Creditors when no party), Cr cash
@@ -719,7 +721,8 @@ percentages 1 dp, ROUND_HALF_UP.
 ### 15.7 Data model
 Account       org, code (uq per org), name, group, nature, cashflow_class,
               party (FK null), category (FK null), bank_account (FK null),
-              is_system
+              is_system. Deleting a party / category / bank account keeps its
+              ledger and history (the link is set null).
 JournalEntry  org, date, narration, source_type (invoice|payment|opening),
               source_id, kind (post|reversal), revision, reversal_of (FK null)
               — append-only

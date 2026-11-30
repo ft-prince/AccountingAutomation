@@ -1,5 +1,6 @@
 from typing import Any
 
+from django.db import transaction
 from django.db.models import Sum
 from rest_framework import status
 from rest_framework.decorators import action
@@ -12,6 +13,7 @@ from apps.accounts.models import Role
 from apps.core.api import OrgScopedViewSet, current_org, require_role
 from apps.core.audit import record
 from apps.invoices.models import Invoice
+from apps.ledger.services.posting import sync_payment
 from apps.payments.models import (
     BankAccount,
     BankBalanceSnapshot,
@@ -58,6 +60,7 @@ class PaymentViewSet(OrgScopedViewSet):
             qs = [x for x in qs if (x.allocated or 0) < x.amount]  # small lists; fine for v1
         return qs
 
+    @transaction.atomic
     def perform_create(self, serializer):  # type: ignore[no-untyped-def]
         payment = serializer.save(org=current_org(self.request), created_by=self.request.user)
         record(
@@ -67,6 +70,11 @@ class PaymentViewSet(OrgScopedViewSet):
             action="payment.create",
             after={"amount": str(payment.amount)},
         )
+        sync_payment(payment)  # §15.4 G3/G4
+
+    @transaction.atomic
+    def perform_update(self, serializer):  # type: ignore[no-untyped-def]
+        sync_payment(serializer.save())  # §15.4 G7: reverse and re-post
 
     @action(detail=True, methods=["post"], permission_classes=[require_role(*WRITE)])
     def allocate(self, request: Request, pk: str) -> Response:

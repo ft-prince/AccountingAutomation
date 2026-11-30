@@ -12,6 +12,7 @@ from django.db.models import F
 
 from apps.core.audit import record
 from apps.invoices.models import Invoice, InvoiceStatus, PaymentStatus
+from apps.ledger.services.posting import sync_payment
 from apps.payments.models import BankTransaction, MatchStatus, Payment, PaymentDirection
 from apps.payments.services.allocation import allocate
 
@@ -224,6 +225,7 @@ def apply_match(
         txn.matched_payment = payment
         txn.match_status = status
         txn.save(update_fields=["matched_payment", "match_status", "updated_at"])
+        sync_payment(payment)  # §15.4 G3/G4: after the link, so it posts to this bank's ledger
         if status == MatchStatus.MANUAL:
             learn_alias(payment.party, txn.description)
         record(

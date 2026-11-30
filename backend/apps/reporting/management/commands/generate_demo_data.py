@@ -16,6 +16,7 @@ from apps.gst.domain.periods import fy_for_date
 from apps.gst.domain.supply import SupplyType
 from apps.gst.domain.tax import compute_invoice_totals, compute_line
 from apps.invoices.models import Invoice, InvoiceLine, InvoiceStatus, ValidationIssue
+from apps.ledger.models import Account, JournalEntry
 from apps.parties.models import ExpenseCategory, Party
 from apps.payments.models import BankAccount, BankTransaction, Payment
 from apps.payments.services.allocation import allocate, refresh_overdue
@@ -101,6 +102,9 @@ class Command(BaseCommand):
             self.stdout.write("Demo org exists; use --reset to regenerate.")
             return
         if not created:
+            # demo reset only: the ledger is derived (§15) and rebuilt by backfill below
+            JournalEntry.objects.filter(org=org).delete()
+            Account.objects.filter(org=org, is_system=False).delete()
             Invoice.objects.filter(org=org).delete()
             Payment.objects.filter(org=org).delete()
             BankAccount.objects.filter(org=org).delete()
@@ -488,6 +492,7 @@ class Command(BaseCommand):
             )
         BankTransaction.objects.bulk_create(rows)
         refresh_overdue(org.pk)
+        call_command("backfill_ledger", org=str(org.pk), stdout=self.stdout)
         n_pay = Payment.objects.filter(org=org).count()
         self.stdout.write(
             f"generate_demo_data: org={org.pk} invoices={n_invoices} payments={n_pay} "
