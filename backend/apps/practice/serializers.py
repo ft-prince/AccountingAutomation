@@ -8,10 +8,10 @@ from apps.practice.models import ActionItem, ActionItemComment, ActionItemStatus
 
 class ActionItemSerializer(serializers.ModelSerializer):
     created_by_email = serializers.EmailField(
-        source="created_by.email", read_only=True, default=None
+        source="created_by.email", read_only=True, allow_null=True, default=None
     )
     completed_by_email = serializers.EmailField(
-        source="completed_by.email", read_only=True, default=None
+        source="completed_by.email", read_only=True, allow_null=True, default=None
     )
     is_overdue = serializers.SerializerMethodField()
 
@@ -39,7 +39,9 @@ class ActionItemSerializer(serializers.ModelSerializer):
 
 
 class ActionItemCommentSerializer(serializers.ModelSerializer):
-    author_email = serializers.EmailField(source="author.email", read_only=True, default=None)
+    author_email = serializers.EmailField(
+        source="author.email", read_only=True, allow_null=True, default=None
+    )
 
     class Meta:
         model = ActionItemComment

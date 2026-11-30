@@ -60,7 +60,9 @@ class ActionItemViewSet(OrgScopedViewSet):
         request=ActionItemCommentSerializer,
         responses={200: ActionItemCommentSerializer(many=True), 201: ActionItemCommentSerializer},
     )
-    @action(detail=True, methods=["get", "post"], permission_classes=[CanComment])
+    @action(
+        detail=True, methods=["get", "post"], permission_classes=[CanComment], pagination_class=None
+    )
     def comments(self, request: Request, pk: str) -> Response:
         item = self.get_object()
         if request.method == "POST":
@@ -68,7 +70,7 @@ class ActionItemViewSet(OrgScopedViewSet):
             ser.is_valid(raise_exception=True)
             ser.save(action_item=item, author=request.user)
             return Response(ser.data, status=status.HTTP_201_CREATED)
-        # ponytail: unpaginated — a thread on one action item stays short.
+        # ponytail: unpaginated (pagination_class=None) — one item's thread stays short.
         comments = item.comments.select_related("author")
         return Response(ActionItemCommentSerializer(comments, many=True).data)
 
