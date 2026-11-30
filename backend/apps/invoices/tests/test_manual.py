@@ -99,7 +99,10 @@ def test_validation_issues_are_recorded(org_with_gstin) -> None:  # type: ignore
         ],
         actor=org_with_gstin.user,
     )
-    assert invoice.issues.exists()  # no supplier GSTIN on an inward bill is a Rule 46 problem
+    # No supplier GSTIN on an inward bill is a Rule 46 gap: it costs ITC (§3.4), not booking.
+    issue = invoice.issues.get(field="supplier_gstin")
+    assert issue.code == "MISSING_FIELD" and issue.severity == "warning"
+    assert invoice.itc_eligible is False and "Unregistered" in invoice.itc_blocked_reason
 
 
 def test_guards(org_with_gstin) -> None:  # type: ignore[no-untyped-def]

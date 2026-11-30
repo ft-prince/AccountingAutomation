@@ -548,6 +548,67 @@ def test_viewer_can_export(viewer_client, org_a, profile, outward) -> None:  # t
     assert viewer_client.get("/api/exports/csv?type=tally&fy=2026-27").status_code == 200
 
 
+# ---- GSTR-1 pre-filing check (§3.2) ----------------------------------------------------
+
+
+def test_precheck_clean_period_lists_nothing_and_export_proceeds(  # type: ignore[no-untyped-def]
+    client_a, org_a, profile, outward
+) -> None:
+    r = client_a.get(f"/api/exports/gstr1/precheck?period={PERIOD}")
+    assert r.status_code == 200
+    assert r.json() == {"period": PERIOD, "invoice_count": 4, "errors": [], "warnings": []}
+
+
+def test_precheck_errors_block_gstr1_with_409_and_warnings_do_not(  # type: ignore[no-untyped-def]
+    client_a, org_a, profile, outward
+) -> None:
+    org = org_a.org
+    pune = outward["b2b_intra"].party  # registered in 27, like our GSTIN
+    blr = outward["b2b_inter"].party  # registered in 29
+    # Maharashtra → Maharashtra billed as IGST ₹1,800 on ₹10,000.
+    igst_intra = outward_invoice(
+        org, pune, "NX-020", 21, igst=D("1800"), **{k: D("0") for k in ("cgst", "sgst")}
+    )
+    igst_line(igst_intra, "8471", "10000", "1800")
+    # Recipient registered in Karnataka, POS Maharashtra (a services override): warning only.
+    pos_override = outward_invoice(org, blr, "NX-021", 22, place_of_supply_state_code="27")
+    LineFactory(invoice=pos_override)
+
+    body = client_a.get(f"/api/exports/gstr1/precheck?period={PERIOD}").json()
+    assert body["invoice_count"] == 6
+    assert body["errors"] == [
+        {
+            "invoice_id": str(igst_intra.pk),
+            "invoice_number": "NX-020",
+            "party": str(pune),
+            "code": "IGST_ON_INTRA_STATE",
+            "message": "IGST ₹1800.00 charged on an intra-state supply (supplier state 27, "
+            "place of supply 27); intra-state supplies take CGST + SGST",
+        }
+    ]
+    assert [(w["invoice_number"], w["code"]) for w in body["warnings"]] == [
+        ("NX-021", "POS_DIFFERS_FROM_RECIPIENT_STATE")
+    ]
+
+    r = client_a.get(f"/api/exports/gstr1?period={PERIOD}")
+    assert r.status_code == 409
+    problem = r.json()
+    assert problem["title"] == "Conflict" and problem["status"] == 409
+    assert "1 invoice issue" in problem["detail"]
+    assert [e["invoice_number"] for e in problem["errors"]["precheck"]] == ["NX-020"]
+
+    # Fixing the heads unblocks the export; the warning alone does not hold it back.
+    igst_intra.delete()
+    assert client_a.get(f"/api/exports/gstr1?period={PERIOD}").status_code == 200
+
+
+def test_precheck_rejects_bad_period_and_missing_gstin(client_a, org_a) -> None:  # type: ignore[no-untyped-def]
+    r = client_a.get(f"/api/exports/gstr1/precheck?period={PERIOD}")
+    assert r.status_code == 400 and "GSTIN profile" in r.json()["detail"]
+    GSTINProfileFactory(org=org_a.org, is_default=True)
+    assert client_a.get("/api/exports/gstr1/precheck?period=13-2026").status_code == 400
+
+
 # ---- CSV -------------------------------------------------------------------------------
 
 

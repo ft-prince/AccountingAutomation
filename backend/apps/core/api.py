@@ -73,7 +73,9 @@ def problem_exception_handler(exc: Exception, context: dict[str, Any]) -> Respon
     if response is None:
         return None
     status = response.status_code
-    title = {401: "Unauthorized", 403: "Forbidden", 404: "Not Found"}.get(status, "Request failed")
+    title = {401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 409: "Conflict"}.get(
+        status, "Request failed"
+    )
     detail = response.data.get("detail") if isinstance(response.data, dict) else None
     if isinstance(response.data, list):
         detail = "; ".join(str(x) for x in response.data)

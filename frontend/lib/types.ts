@@ -58,6 +58,10 @@ export type ReportSchedule = Schemas["ReportSchedule"];
 export type ReportScheduleCadence = Schemas["ReportScheduleCadenceEnum"];
 export type ReportFormat = Schemas["FormatEnum"];
 
+// ---- GST exports (§10) ------------------------------------------------------------------------
+export type Gstr1Precheck = Schemas["Gstr1Precheck"];
+export type PrecheckIssue = Schemas["PrecheckIssue"];
+
 // ---- Reconciliation (§3.8 / §11) ----------------------------------------------------------------
 export type ReconBatch = Schemas["Batch"];
 export type ReconRecord = Schemas["Record"];
