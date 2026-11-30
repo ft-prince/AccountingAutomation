@@ -54,6 +54,12 @@ class OrganizationSerializer(serializers.ModelSerializer):
             "pan",
             "aato_bracket",
             "brand_display_name",
+            "address",
+            "phone",
+            "email",
+            "website",
+            "udyam_no",
+            "invoice_terms",
             "settings",
             "created_at",
         ]

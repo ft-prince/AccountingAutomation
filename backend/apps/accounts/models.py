@@ -29,6 +29,13 @@ class Organization(BaseModel):
         max_length=20, choices=AATOBracket.choices, default=AATOBracket.BELOW_5CR
     )
     brand_display_name = models.CharField(max_length=100, default="Nexren Finance")
+    # Invoice letterhead (§9): printed on the org's own sales invoices.
+    address = models.TextField(blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    email = models.EmailField(blank=True)
+    website = models.CharField(max_length=200, blank=True)
+    udyam_no = models.CharField(max_length=30, blank=True)
+    invoice_terms = models.TextField(blank=True)
     settings = models.JSONField(default=dict, blank=True)  # extraction toggles, auto-confirm flag
     deletion_requested_at = models.DateTimeField(null=True, blank=True)  # §12: purge within 30 days
 

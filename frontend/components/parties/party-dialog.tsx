@@ -7,6 +7,7 @@ import { NativeSelect } from "@/components/primitives/native-select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import { useSaveParty, type PartyInput } from "@/lib/parties";
 import { toastApiError } from "@/lib/toast";
@@ -25,6 +26,8 @@ function fromParty(party: Party | null): PartyInput {
     state_code: party?.state_code ?? "",
     pan: party?.pan ?? "",
     primary_email: party?.primary_email ?? "",
+    billing_address: party?.billing_address ?? "",
+    shipping_address: party?.shipping_address ?? "",
     payment_terms_days: party?.payment_terms_days ?? DEFAULT_TERMS_DAYS,
     credit_limit: party?.credit_limit ?? null,
     is_composition: party?.is_composition ?? false,
@@ -81,6 +84,12 @@ export function PartyDialog({ party, open, onOpenChange, onSaved }: { party: Par
           </Field>
           <Field id="party-email" label="Primary email">
             <Input id="party-email" type="email" value={form.primary_email ?? ""} onChange={(event) => set("primary_email", event.target.value)} />
+          </Field>
+          <Field id="party-billing" label="Billing address" className="sm:col-span-2">
+            <Textarea id="party-billing" value={form.billing_address ?? ""} onChange={(event) => set("billing_address", event.target.value)} />
+          </Field>
+          <Field id="party-shipping" label="Shipping address" hint="Leave blank if same as billing." className="sm:col-span-2">
+            <Textarea id="party-shipping" value={form.shipping_address ?? ""} onChange={(event) => set("shipping_address", event.target.value)} />
           </Field>
           <Field id="party-terms" label="Payment terms (days)">
             <Input id="party-terms" type="number" min={0} value={form.payment_terms_days ?? DEFAULT_TERMS_DAYS} onChange={(event) => set("payment_terms_days", Number(event.target.value))} />

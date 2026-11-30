@@ -51,6 +51,8 @@ class Party(TenantModel):
     state_code = models.CharField(max_length=2, blank=True)
     pan = models.CharField(max_length=10, blank=True)
     primary_email = models.EmailField(blank=True)
+    billing_address = models.TextField(blank=True)
+    shipping_address = models.TextField(blank=True)  # blank = same as billing
     email_domains = ArrayField(models.CharField(max_length=100), default=list, blank=True)
     is_composition = models.BooleanField(default=False)
     aato_bracket = models.CharField(

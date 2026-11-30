@@ -9,7 +9,7 @@ import type { ApiKey, GstinProfile, MemberRole, Membership } from "@/lib/types";
 export const SETTINGS_KEY = "settings";
 
 // ---- Organisation -------------------------------------------------------------------------------
-export type OrgInput = Pick<MeOrg, "name" | "legal_name" | "pan" | "brand_display_name">;
+export type OrgInput = Pick<MeOrg, "name" | "legal_name" | "pan" | "brand_display_name" | "address" | "phone" | "email" | "website" | "udyam_no" | "invoice_terms">;
 
 export function useOrg() {
   return useQuery({ queryKey: [SETTINGS_KEY, "org"], queryFn: () => api<MeOrg>("/api/orgs/current") });

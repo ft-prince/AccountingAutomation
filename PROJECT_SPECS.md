@@ -430,36 +430,55 @@ never producing numbers, and labelled as generated. Prompt versioned.
 
 ## 9. Design system  (the only permitted tokens)
 
-Brand display name comes from Organization.brand_display_name (default
-"Nexren Finance"); the logo mark is the name with a warm-orange terminal dot.
+Theme follows renataiot.com (owner's instruction, Nov 2026). Brand display name
+comes from Organization.brand_display_name (default "Nexren Finance"); the logo
+is the Renata IoT logo (frontend/public/brand/renata-logo.png, from
+renataiot.com; renata-logo-dark.png is the same with a light wordmark for the
+dark theme).
+
+Invoice document (/invoices/[id], printed via the browser → Save as PDF), GST
+tax-invoice layout AND look as the owner's Zoho reference: white paper in both
+themes, square corners, doc-ink #1F1F1F text, doc-line #BDBDBD rules,
+doc-band #F2F3F4 header bands, the system serif stack (Georgia/Times — the one
+place serif is allowed), upright, dates dd/mm/yyyy, the logo the only colour.
+Layout: logo + seller block (legal
+name, address, GSTIN, phone, email, website, MSME/Udyam No) · title "Tax
+Invoice" (sales) / "Purchase Invoice" · #, dates, terms · place of supply as
+"State (code)" · Bill To / Ship To (party billing / shipping address, ship
+falls back to billing) · lines with HSN/SAC, qty, rate, per-head % and amount
+(IGST inter-state; CGST + SGST halves intra-state) · total in words (Indian
+Rupee … Lakh … Only) · terms & conditions (org setting) · sub total, heads,
+cess, round off, total · "For <seller> / Authorized Signature". The Renata logo
+and our terms appear only on sales invoices; a vendor's bill shows the vendor as
+seller. Letterhead fields live on Organization (Settings → Organisation);
+addresses on Party.
 
 Colours (Tailwind extended palette, light theme):
-  cream-50   #FAF7F2   page background alt / cards
-  cream-100  #F5EFE6   page background (primary)
-  cream-200  #EADFCF   borders, dividers, table rules
-  accent     #DE5D35   primary action, active states, the logo dot, headline
-                       emphasis — use sparingly, one accent per view
-  accent-600 #C24E2B   hover/pressed
-  ink        #161514   headings, primary text
-  ink-muted  #635E59   secondary text, captions
+  canvas     #F5F7F9   page background
+  paper      #FFFFFF   cards, sidebar
+  line       #E4E7EC   borders, dividers, table rules
+  accent     #4632DA   renataiot.com indigo — primary action, active states,
+                       headline emphasis; use sparingly, one accent per view
+  accent-600 #3725B8   hover/pressed
+  ink        #3D4459   renataiot.com navy-slate — headings, primary text
+  ink-muted  #666A75   secondary text (site greys darkened to pass WCAG AA)
   semantic   success #2F7D4F · warning #B7791F · danger #B23A2E · info #2C5F8A
-             (muted, sit quietly on cream; used ONLY for status, never decoration)
-Dark theme (data-theme="dark"): background #161514, surface #1F1D1B, border
-#2C2925, text #F5EFE6, muted #A39E97, same accent #DE5D35, semantics lightened
-one step. Every screen is verified in both.
+             (used ONLY for status, never decoration)
+Dark theme (data-theme="dark"): background #0C0C23 (renataiot.com hero navy),
+surface #15153A, border #2A2A55, text #F5F7F9, muted #A6A9AE, accent lightened
+to #8E80F5 (indigo is 2.4:1 on navy), semantics lightened one step. Every
+screen is verified in both. Light is the default (as renataiot.com); dark only via the sidebar toggle, never from the OS setting. Print is always light.
 
-Type: 'Plus Jakarta Sans' 400/500/600/700/800 for UI and body; 'Instrument
-Serif' italic for display emphasis — page titles and the one serif-italic word in
-a heading ("Cashflow, forecast."). KPI tile numbers are Plus Jakarta Sans 600,
-upright, whole rupees (no paise) — changed Nov 2026 on owner feedback. Never serif
-in tables, forms, KPI numbers, or body copy. Tabular figures (font-variant-numeric: tabular-nums) on every
-number column.
+Type: 'Open Sans' 400/500/600/700/800 everywhere, as on renataiot.com. No serif,
+no italics (owner feedback, Nov 2026). Heading emphasis = the accent colour on
+one word ("Review queue."). KPI tile numbers are 600, whole rupees (no paise).
+Tabular figures (font-variant-numeric: tabular-nums) on every number column.
 
-Shape and motion: 12px radius on cards, full-pill on buttons and chips; 1px
-cream-200 borders instead of shadows; hover = border darkens + 2px lift, 150 ms;
-underline-slide on nav links; no gradients on data surfaces; no background video
-anywhere inside the app (a subtle cream gradient wash is allowed on /login only).
-Icons: Lucide, 1.5px stroke, ink-muted by default.
+Shape and motion: 12px radius on cards, full-pill on buttons and chips (as on
+renataiot.com); 1px line borders instead of shadows; hover = border darkens +
+2px lift, 150 ms; underline-slide on nav links; no gradients on data surfaces;
+no background video anywhere inside the app (a soft indigo wash is allowed on
+/login only). Icons: Lucide, 1.5px stroke, ink-muted by default.
 
 Charts (Recharts): accent for the primary series, ink-muted at 40% for
 comparison, semantic green/red only for inflow/outflow or up/down; forecast bands
@@ -530,7 +549,7 @@ errors as RFC 7807.
 
 ## 11. Frontend routes
 
-/login          cream wash, serif display, one CTA
+/login          Renata logo, soft indigo wash, one CTA
 /dashboard      §7.4
 /upload         drag-drop, per-file progress, duplicate state, retry
 /review         PDF left, form right, keyboard-first — THE core invoice screen

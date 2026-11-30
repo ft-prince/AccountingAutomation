@@ -44,3 +44,41 @@ export function orZero(amount: string | null | undefined): string {
 export function sumINR(amounts: readonly (string | null | undefined)[]): string {
   return amounts.reduce((total, amount) => total.plus(new Big(orZero(amount))), new Big(0)).toFixed(2);
 }
+
+const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+/** 0–99 as words; the argument is a digit group, not money. */
+function twoDigits(n: number): string {
+  if (n < 20) return ONES[n];
+  return [TENS[Math.floor(n / 10)], ONES[n % 10]].filter(Boolean).join(" ");
+}
+
+// BigInt() calls, not 123n literals: tsconfig targets below ES2020.
+const [B0, B100, B1000, B_LAKH, B_CRORE] = [0, 100, 1_000, 100_000, 10_000_000].map((n) => BigInt(n));
+
+/** Indian grouping: crore (recursive above 99), lakh, thousand, hundred. BigInt, never Number, on the amount. */
+function indianWords(n: bigint): string {
+  if (n === B0) return "";
+  const crore = n / B_CRORE;
+  const rest = n % B_CRORE;
+  const groups: [bigint, string][] = [
+    [rest / B_LAKH, "Lakh"],
+    [(rest % B_LAKH) / B1000, "Thousand"],
+    [(rest % B1000) / B100, "Hundred"],
+  ];
+  const parts = crore > B0 ? [`${indianWords(crore)} Crore`] : [];
+  for (const [value, unit] of groups) if (value > B0) parts.push(`${twoDigits(Number(value))} ${unit}`);
+  if (rest % B100 > B0) parts.push(twoDigits(Number(rest % B100)));
+  return parts.join(" ");
+}
+
+/** Invoice footer: "320000" → "Indian Rupee Three Lakh Twenty Thousand Only" (paise rounded half-up). */
+export function amountInWords(amount: string): string {
+  const fixed = new Big(amount).abs().toFixed(2);
+  const [rupees, paise] = fixed.split(".");
+  const rupeeWords = indianWords(BigInt(rupees)) || "Zero";
+  const paiseWords = paise === "00" ? "" : ` and ${twoDigits(Number(paise))} Paise`;
+  const sign = new Big(amount).lt(0) ? "Minus " : "";
+  return `${sign}Indian Rupee ${rupeeWords}${paiseWords} Only`;
+}

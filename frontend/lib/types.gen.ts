@@ -2996,6 +2996,7 @@ export interface components {
             layout_hash?: string;
             /** Format: date-time */
             readonly updated_at: string;
+            readonly letterhead: components["schemas"]["Letterhead"];
         };
         InvoiceList: {
             /** Format: uuid */
@@ -3099,6 +3100,13 @@ export interface components {
             readonly debit: string;
             /** Format: decimal */
             readonly credit: string;
+        };
+        Letterhead: {
+            seller: components["schemas"]["PartyBlock"];
+            bill_to: components["schemas"]["PartyBlock"];
+            ship_to: components["schemas"]["PartyBlock"];
+            place_of_supply: string;
+            terms: string;
         };
         /**
          * @description * `info` - Info
@@ -3731,6 +3739,8 @@ export interface components {
             state_code?: string;
             pan?: string;
             primary_email?: string;
+            billing_address?: string;
+            shipping_address?: string;
             email_domains?: string[];
             is_composition?: boolean;
             aato_bracket?: components["schemas"]["AatoBracketEnum"];
@@ -3747,6 +3757,16 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+        };
+        PartyBlock: {
+            name: string;
+            address: string;
+            gstin: string;
+            state: string;
+            phone: string;
+            email: string;
+            website: string;
+            udyam_no: string;
         };
         /**
          * @description * `vendor` - Vendor
@@ -3947,6 +3967,8 @@ export interface components {
             state_code?: string;
             pan?: string;
             primary_email?: string;
+            billing_address?: string;
+            shipping_address?: string;
             email_domains?: string[];
             is_composition?: boolean;
             aato_bracket?: components["schemas"]["AatoBracketEnum"];

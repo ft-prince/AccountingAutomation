@@ -1,7 +1,7 @@
 "use client";
 
 import Big from "big.js";
-import { ArrowLeft, ClipboardCheck, FileText } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, FileText, Printer } from "lucide-react";
 import Link from "next/link";
 import { MoneyText } from "@/components/primitives/money-text";
 import { PageHeader } from "@/components/primitives/page-header";
@@ -13,10 +13,12 @@ import { ICON_STROKE } from "@/lib/constants";
 import { fetchSignedFileUrl } from "@/lib/documents";
 import { formatDate, humanize } from "@/lib/format";
 import { useInvoiceDetail } from "@/lib/invoice-queries";
+import { InvoiceDocument } from "./invoice-document";
 import { orZero } from "@/lib/money";
 import { usePayments } from "@/lib/payments";
 import { toastApiError } from "@/lib/toast";
 import type { InvoiceDetail } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -27,9 +29,9 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
   );
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+function Card({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section aria-label={title} className="rounded-card border border-border bg-surface p-5">
+    <section aria-label={title} className={cn("rounded-card border border-border bg-surface p-5", className)}>
       <h2 className="text-sm font-semibold">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
@@ -59,11 +61,12 @@ export function InvoiceDetailView({ id }: { id: string }) {
   return (
     <QueryState isPending={invoice.isPending} error={invoice.error} onRetry={() => invoice.refetch()} skeletonClassName="h-96 w-full">
       {invoice.data && (
-        <div className="space-y-5">
-          <Link href="/invoices" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
+        <div className="print-area space-y-5">
+          <Link href="/invoices" className="no-print inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
             <ArrowLeft size={14} strokeWidth={ICON_STROKE} aria-hidden /> Invoices
           </Link>
           <PageHeader
+            className="no-print"
             title={invoice.data.invoice_number}
             description={
               <span className="flex flex-wrap items-center gap-2">
@@ -79,7 +82,10 @@ export function InvoiceDetailView({ id }: { id: string }) {
               </span>
             }
             actions={
-              <>
+              <span className="no-print flex flex-wrap gap-2">
+                <Button variant="outline" onClick={() => window.print()}>
+                  <Printer strokeWidth={ICON_STROKE} aria-hidden /> Print
+                </Button>
                 {hasDocument(invoice.data) && (
                   <Button variant="outline" onClick={() => openDocument(invoice.data.document)}>
                     <FileText strokeWidth={ICON_STROKE} aria-hidden /> Open document
@@ -90,11 +96,13 @@ export function InvoiceDetailView({ id }: { id: string }) {
                     <ClipboardCheck strokeWidth={ICON_STROKE} aria-hidden /> Open in review
                   </Link>
                 </Button>
-              </>
+              </span>
             }
           />
 
-          <div className="grid gap-4 lg:grid-cols-3">
+          <InvoiceDocument invoice={invoice.data} />
+
+          <div className="no-print grid gap-4 lg:grid-cols-3">
             <Card title="Details">
               <dl>
                 <DetailRow label="Invoice date">{formatDate(invoice.data.invoice_date)}</DetailRow>
@@ -130,7 +138,7 @@ export function InvoiceDetailView({ id }: { id: string }) {
                 <DetailRow label="Outstanding"><MoneyText value={orZero(invoice.data.outstanding)} className={new Big(orZero(invoice.data.outstanding)).gt(0) ? "font-semibold text-warning" : "text-success"} /></DetailRow>
               </dl>
             </Card>
-            <Card title={`Issues (${invoice.data.issues.length})`}>
+            <Card title={`Issues (${invoice.data.issues.length})`} className="no-print">
               {invoice.data.issues.length === 0 ? (
                 <p className="text-sm text-muted">No validation issues.</p>
               ) : (
@@ -150,40 +158,8 @@ export function InvoiceDetailView({ id }: { id: string }) {
             </Card>
           </div>
 
-          <Card title={`Lines (${invoice.data.lines.length})`}>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>#</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>HSN/SAC</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
-                  <TableHead className="text-right">Unit price</TableHead>
-                  <TableHead className="text-right">Taxable</TableHead>
-                  <TableHead className="text-right">Rate</TableHead>
-                  <TableHead className="text-right">Tax</TableHead>
-                  <TableHead className="text-right">Line total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {invoice.data.lines.map((line) => (
-                  <TableRow key={line.id}>
-                    <TableCell className="tabular-nums">{line.line_no}</TableCell>
-                    <TableCell className="max-w-md">{line.description || "—"}</TableCell>
-                    <TableCell className="tabular-nums">{line.hsn_sac || "—"}</TableCell>
-                    <TableCell className="text-right tabular-nums">{line.quantity ?? "—"} {line.uom}</TableCell>
-                    <TableCell className="text-right"><MoneyText value={orZero(line.unit_price)} /></TableCell>
-                    <TableCell className="text-right"><MoneyText value={orZero(line.taxable_value)} /></TableCell>
-                    <TableCell className="text-right tabular-nums">{line.rate ?? "—"}%</TableCell>
-                    <TableCell className="text-right"><MoneyText value={new Big(orZero(line.cgst)).plus(orZero(line.sgst)).plus(orZero(line.igst)).plus(orZero(line.cess)).toFixed(2)} /></TableCell>
-                    <TableCell className="text-right"><MoneyText value={orZero(line.line_total)} /></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
 
-          <Card title={`Allocations (${allocations.length})`}>
+          <Card title={`Allocations (${allocations.length})`} className="no-print">
             {allocations.length === 0 ? (
               <p className="text-sm text-muted">
                 No payments allocated.{" "}

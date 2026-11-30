@@ -16,6 +16,12 @@ export interface MeOrg {
   pan: string;
   aato_bracket: string;
   brand_display_name: string;
+  address: string;
+  phone: string;
+  email: string;
+  website: string;
+  udyam_no: string;
+  invoice_terms: string;
   settings: Record<string, unknown>;
   created_at: string;
 }

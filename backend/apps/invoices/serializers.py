@@ -1,7 +1,10 @@
 from decimal import Decimal
+from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.invoices.letterhead import letterhead_for
 from apps.invoices.models import Invoice, InvoiceLine, ValidationIssue
 
 
@@ -92,8 +95,28 @@ class InvoiceListSerializer(serializers.ModelSerializer):
         ]
 
 
+class PartyBlockSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    address = serializers.CharField(allow_blank=True)
+    gstin = serializers.CharField(allow_blank=True)
+    state = serializers.CharField(allow_blank=True)
+    phone = serializers.CharField(allow_blank=True)
+    email = serializers.CharField(allow_blank=True)
+    website = serializers.CharField(allow_blank=True)
+    udyam_no = serializers.CharField(allow_blank=True)
+
+
+class LetterheadSerializer(serializers.Serializer):
+    seller = PartyBlockSerializer()
+    bill_to = PartyBlockSerializer()
+    ship_to = PartyBlockSerializer()
+    place_of_supply = serializers.CharField(allow_blank=True)
+    terms = serializers.CharField(allow_blank=True)
+
+
 class InvoiceDetailSerializer(InvoiceListSerializer):
     lines = LineSerializer(many=True, read_only=True)
+    letterhead = serializers.SerializerMethodField()
     issues = IssueSerializer(many=True, read_only=True)
     document = serializers.UUIDField(source="document_id", read_only=True)
 
@@ -120,7 +143,12 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
             "payment_terms",
             "layout_hash",
             "updated_at",
+            "letterhead",
         ]
+
+    @extend_schema_field(LetterheadSerializer)
+    def get_letterhead(self, obj: Invoice) -> dict[str, Any]:
+        return letterhead_for(obj)
 
 
 class LineWriteSerializer(serializers.Serializer):

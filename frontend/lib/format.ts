@@ -10,6 +10,13 @@ export function formatDate(iso: string | null | undefined): string {
   return `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}`;
 }
 
+/** "2026-11-23" → "23/11/2026" — the GST invoice convention. Non-ISO input is returned unchanged. */
+export function formatDateNumeric(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : iso;
+}
+
 /** "2026-04" → "Apr 2026". */
 export function formatMonth(yearMonth: string): string {
   const match = /^(\d{4})-(\d{2})/.exec(yearMonth);

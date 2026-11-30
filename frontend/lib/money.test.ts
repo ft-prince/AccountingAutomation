@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { abbreviateINR, formatINR } from "./money";
+import { abbreviateINR, amountInWords, formatINR } from "./money";
 
 describe("formatINR", () => {
   test("groups digits Indian-style with two decimals", () => {
@@ -33,5 +33,28 @@ describe("abbreviateINR", () => {
   });
   test("plain format below one lakh", () => {
     expect(abbreviateINR("99999")).toBe("₹99,999.00");
+  });
+});
+
+describe("amountInWords", () => {
+  test("lakh, thousand — the invoice footer line", () => {
+    expect(amountInWords("320000.00")).toBe("Indian Rupee Three Lakh Twenty Thousand Only");
+    expect(amountInWords("194464")).toBe("Indian Rupee One Lakh Ninety Four Thousand Four Hundred Sixty Four Only");
+  });
+  test("crore and beyond", () => {
+    expect(amountInWords("12792026")).toBe("Indian Rupee One Crore Twenty Seven Lakh Ninety Two Thousand Twenty Six Only");
+    expect(amountInWords("1234567890")).toBe(
+      "Indian Rupee One Hundred Twenty Three Crore Forty Five Lakh Sixty Seven Thousand Eight Hundred Ninety Only",
+    );
+  });
+  test("paise, rounded half-up to two places", () => {
+    expect(amountInWords("1234.50")).toBe("Indian Rupee One Thousand Two Hundred Thirty Four and Fifty Paise Only");
+    expect(amountInWords("0.055")).toBe("Indian Rupee Zero and Six Paise Only");
+  });
+  test("edge numbers", () => {
+    expect(amountInWords("0")).toBe("Indian Rupee Zero Only");
+    expect(amountInWords("19")).toBe("Indian Rupee Nineteen Only");
+    expect(amountInWords("100")).toBe("Indian Rupee One Hundred Only");
+    expect(amountInWords("-500")).toBe("Minus Indian Rupee Five Hundred Only");
   });
 });

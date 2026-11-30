@@ -15,6 +15,8 @@ class PartySerializer(serializers.ModelSerializer):
             "state_code",
             "pan",
             "primary_email",
+            "billing_address",
+            "shipping_address",
             "email_domains",
             "is_composition",
             "aato_bracket",
