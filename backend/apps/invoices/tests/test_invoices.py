@@ -305,3 +305,43 @@ def test_headline_confidence_ignores_soft_fields(nexren, client_a) -> None:  # t
     assert inv.confidence == Decimal("0.960")  # payment_terms at 0.5 no longer drags it down
     body = client_a.get(f"/api/invoices/{inv.id}/").json()
     assert body["confidence"] == "0.960" and body["confidence_field"] == "lines.0.taxable_value"
+
+
+def test_unregistered_vendor_receipt_confirms_without_force_and_is_not_itc_eligible(  # type: ignore[no-untyped-def]
+    nexren, client_a
+) -> None:
+    """A dhaba food bill: no GSTIN on either side, no HSN, no tax. §3.4 makes it ITC-ineligible;
+    it must still be confirmable as an expense in the normal review flow (no force)."""
+    no_tax = {"cgst": "0", "sgst": "0", "igst": "0", "cess": "0"}
+    receipt = {
+        "supplier.gstin": "",
+        "supplier.state_code": "",
+        "recipient.name": "",
+        "recipient.gstin": "",
+        "recipient.address": "",
+        "recipient.state_code": "",
+        "invoice.number": "1187",
+        "invoice.place_of_supply": "",
+        "lines": [
+            {
+                "description": "Team lunch",
+                "hsn_sac": "",
+                "quantity": "1",
+                "uom": "",
+                "unit_price": "1240.00",
+                "discount": "0",
+                "taxable_value": "1240.00",
+                "rate": "0",
+                **no_tax,
+            }
+        ],
+        "totals": {"taxable_value": "1240.00", **no_tax, "round_off": "0.00", "total": "1240.00"},
+    }
+    inv = ingest_extraction(_run(nexren.org, "acme_intra_18", **receipt))
+
+    assert inv.direction == "inward" and inv.total == Decimal("1240.00")
+    assert inv.itc_eligible is False and "unregistered" in inv.itc_blocked_reason.lower()
+    assert not inv.issues.filter(severity="error").exists()
+    assert inv.issues.filter(code="MISSING_FIELD", field="supplier_gstin").exists()
+    r = client_a.post(f"/api/invoices/{inv.id}/confirm/", {}, format="json")
+    assert r.status_code == 200 and r.json()["status"] == "confirmed"

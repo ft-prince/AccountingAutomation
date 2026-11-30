@@ -103,7 +103,6 @@ def test_inputs_are_not_mutated() -> None:
         ({"supplier_name": ""}, "supplier_name"),
         ({"supplier_name": "   "}, "supplier_name"),
         ({"supplier_address": ""}, "supplier_address"),
-        ({"supplier_gstin": ""}, "supplier_gstin"),
         ({"serial_number": ""}, "serial_number"),
         ({"invoice_date": None}, "invoice_date"),
         ({"recipient_name": ""}, "recipient_name"),
@@ -129,6 +128,49 @@ def test_recipient_gstin_not_required_for_b2c() -> None:
 
 def test_missing_supplier_gstin_does_not_also_report_gstin_invalid() -> None:
     assert codes(run(replace(BASE_INVOICE, supplier_gstin=""))) == ["MISSING_FIELD"]
+
+
+def test_unregistered_supplier_rule_46_gaps_are_warnings_not_errors() -> None:
+    """§3.4: Rule 46 decides ITC eligibility. A bill with no supplier GSTIN (fuel, food from an
+    unregistered vendor) is never ITC-eligible, so its Rule 46 gaps cannot block booking it."""
+    receipt = replace(
+        BASE_INVOICE,
+        supplier_gstin="",
+        recipient_name="",
+        recipient_address="",
+        recipient_gstin="",
+        is_b2b=False,
+        place_of_supply="",
+        stated_total=D("1240.00"),
+    )
+    line = replace(
+        BASE_LINE,
+        hsn="",
+        unit="",
+        unit_price=D("1240.00"),
+        taxable_value=D("1240.00"),
+        rate=D("0"),
+        cgst=D("0"),
+        sgst=D("0"),
+    )
+    issues = run(receipt, [line])
+    assert [(i.field, i.severity) for i in issues] == [
+        ("supplier_gstin", "warning"),
+        ("recipient_name", "warning"),
+        ("recipient_address", "warning"),
+        ("place_of_supply", "warning"),
+        ("lines[0].hsn", "warning"),
+        ("lines[0].unit", "warning"),
+    ]
+
+
+def test_unregistered_supplier_still_errors_on_a_bad_rate() -> None:
+    receipt = replace(BASE_INVOICE, supplier_gstin="")
+    issues = run(receipt, [replace(BASE_LINE, rate=D("7"))])
+    assert [(i.code, i.severity) for i in issues] == [
+        ("MISSING_FIELD", "warning"),
+        ("RATE_INVALID_FOR_DATE", "error"),
+    ]
 
 
 @pytest.mark.parametrize(

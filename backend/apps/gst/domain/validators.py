@@ -34,6 +34,7 @@ ARITHMETIC_MISMATCH = "ARITHMETIC_MISMATCH"
 RATE_INVALID_FOR_DATE = "RATE_INVALID_FOR_DATE"
 BOTH_HEADS_POPULATED = "BOTH_HEADS_POPULATED"
 SUPPLY_TYPE_MISMATCH = "SUPPLY_TYPE_MISMATCH"
+UNREGISTERED_SUPPLIER_ITC_REASON = "Unregistered supplier (no GSTIN): not ITC-eligible (§3.4)"
 
 
 @dataclass(frozen=True)
@@ -82,9 +83,15 @@ class LineData:
     cess: Decimal
 
 
-def _missing(field: str) -> ValidationIssue:
+def _missing(field: str, severity: Severity) -> ValidationIssue:
     label = field.replace("_", " ")
-    return ValidationIssue(MISSING_FIELD, "error", field, f"Rule 46: {label} is missing")
+    return ValidationIssue(MISSING_FIELD, severity, field, f"Rule 46: {label} is missing")
+
+
+def _rule_46_severity(inv: InvoiceData) -> Severity:
+    """§3.4: Rule 46 gates ITC eligibility. A bill without a supplier GSTIN (unregistered
+    vendor) is never ITC-eligible, so its Rule 46 gaps inform the reviewer but do not block."""
+    return "warning" if _is_blank(inv.supplier_gstin) else "error"
 
 
 def _is_blank(value: str | None) -> bool:
@@ -101,13 +108,16 @@ def validate_invoice(
 ) -> list[ValidationIssue]:
     """Run every §3 check against an invoice as of `on_date` (normally the invoice date)."""
     supply_type = _supply_type_for(inv)
+    missing_severity = _rule_46_severity(inv)
     line_issues = [
         issue
         for index, line in enumerate(lines)
-        for issue in _validate_line(index, line, supply_type, inv, rate_table, on_date)
+        for issue in _validate_line(
+            index, line, supply_type, inv, rate_table, on_date, missing_severity
+        )
     ]
     return [
-        *_header_issues(inv, on_date),
+        *_header_issues(inv, on_date, missing_severity),
         *_einvoice_issues(inv, vendor_einvoice_applicable),
         *line_issues,
         *_arithmetic_issues(inv, lines, supply_type),
@@ -126,7 +136,9 @@ def _supply_type_for(inv: InvoiceData) -> SupplyType | None:
     )
 
 
-def _header_issues(inv: InvoiceData, on_date: date) -> list[ValidationIssue]:
+def _header_issues(
+    inv: InvoiceData, on_date: date, missing_severity: Severity
+) -> list[ValidationIssue]:
     required: list[tuple[str, bool]] = [
         ("supplier_name", _is_blank(inv.supplier_name)),
         ("supplier_address", _is_blank(inv.supplier_address)),
@@ -140,7 +152,7 @@ def _header_issues(inv: InvoiceData, on_date: date) -> list[ValidationIssue]:
         ("signature", not inv.has_signature),
     ]
     return [
-        *(_missing(field) for field, is_missing in required if is_missing),
+        *(_missing(field, missing_severity) for field, is_missing in required if is_missing),
         *_serial_issues(inv.serial_number),
         *_gstin_issues("supplier_gstin", inv.supplier_gstin, on_date),
         *_gstin_issues("recipient_gstin", inv.recipient_gstin, on_date),
@@ -189,6 +201,7 @@ def _validate_line(
     inv: InvoiceData,
     rate_table: tuple[TaxRate, ...],
     on_date: date,
+    missing_severity: Severity,
 ) -> list[ValidationIssue]:
     prefix = f"lines[{index}]"
     required: list[tuple[str, bool]] = [
@@ -199,7 +212,11 @@ def _validate_line(
         ("taxable_value", line.taxable_value is None),
     ]
     return [
-        *(_missing(f"{prefix}.{field}") for field, is_missing in required if is_missing),
+        *(
+            _missing(f"{prefix}.{field}", missing_severity)
+            for field, is_missing in required
+            if is_missing
+        ),
         *_rate_issues(prefix, line, inv.is_composition, rate_table, on_date),
         *_head_issues(prefix, line, supply_type),
     ]

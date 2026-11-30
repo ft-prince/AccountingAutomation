@@ -16,7 +16,12 @@ from apps.core.audit import record
 from apps.gst.domain.periods import fy_for_date
 from apps.gst.domain.supply import SupplyType, determine_supply_type
 from apps.gst.domain.tax import DEFAULT_RATE_TABLE
-from apps.gst.domain.validators import InvoiceData, LineData, validate_invoice
+from apps.gst.domain.validators import (
+    UNREGISTERED_SUPPLIER_ITC_REASON,
+    InvoiceData,
+    LineData,
+    validate_invoice,
+)
 from apps.invoices.models import Direction, Invoice, InvoiceStatus, SupplyKind, ValidationIssue
 from apps.invoices.services import LineInput, _validation_status, _write_lines, recompute
 from apps.parties.models import Party
@@ -268,7 +273,10 @@ def create_manual_invoice(
         cess=totals.cess,
         round_off=totals.round_off,
         total=totals.total,
-        itc_eligible=direction == Direction.INWARD,
+        itc_eligible=direction == Direction.INWARD and bool(party.gstin),
+        itc_blocked_reason=UNREGISTERED_SUPPLIER_ITC_REASON
+        if direction == Direction.INWARD and not party.gstin
+        else "",
         status=InvoiceStatus.NEEDS_REVIEW,
         validation_status=_validation_status(issues),
         confidence=Decimal("1.000"),  # a human typed it; there is no model confidence to report

@@ -21,6 +21,7 @@ from apps.documents.services.validation import parse_iso_date, run_domain_valida
 from apps.gst.domain.periods import fy_for_date
 from apps.gst.domain.supply import SupplyType, determine_supply_type
 from apps.gst.domain.tax import LineTax, compute_invoice_totals, compute_line
+from apps.gst.domain.validators import UNREGISTERED_SUPPLIER_ITC_REASON
 from apps.invoices.domain.categorise import (
     CATEGORY_NAMES,
     CategorySuggestion,
@@ -144,6 +145,10 @@ _MSG_OUR_NAME = (
     "{role} in our name but GSTIN {gstin} is not registered for this organisation; "
     "add it in Settings or correct the invoice."
 )
+_MSG_NO_GSTIN = (
+    "No GSTIN on either side: filed as an expense from an unregistered supplier "
+    "(not ITC-eligible). Confirm it is ours."
+)
 _MSG_UNKNOWN = (
     "Neither GSTIN on this invoice belongs to this organisation. Filed as a vendor bill "
     "for review; confirm the direction and the party."
@@ -209,6 +214,15 @@ def resolve_side(
             ],
         )
 
+    if not sup and not rec and not _names_us(org, parsed.supplier.name):
+        # Unregistered-vendor receipt (fuel, food): it cannot be our outward invoice, since
+        # ours always carry our GSTIN. A warning, not a block — §3.4 only denies it ITC.
+        return (
+            Direction.INWARD,
+            default,
+            supplier,
+            [_side_issue("warning", "supplier_gstin", _MSG_NO_GSTIN)],
+        )
     if _names_us(org, parsed.recipient.name) and not _names_us(org, parsed.supplier.name):
         return (
             Direction.INWARD,
@@ -355,6 +369,7 @@ def ingest_extraction(run: ExtractionRun, *, client: Any = None) -> Invoice:
     direction, profile, other, side_issues = resolve_side(org, parsed)
     party = resolve_party(org, other, direction)
     inv_date = parse_iso_date(parsed.invoice.date) or date.today()
+    sup_gstin = parsed.supplier.gstin.strip()
     supplier_state = parsed.supplier.gstin[:2] or parsed.supplier.state_code
     pos = state_code_of(
         parsed.invoice.place_of_supply, parsed.recipient.state_code or parsed.recipient.gstin[:2]
@@ -422,7 +437,10 @@ def ingest_extraction(run: ExtractionRun, *, client: Any = None) -> Invoice:
             cess=totals.cess,
             round_off=totals.round_off,
             total=totals.total,
-            itc_eligible=direction == Direction.INWARD,
+            itc_eligible=direction == Direction.INWARD and bool(sup_gstin),
+            itc_blocked_reason=UNREGISTERED_SUPPLIER_ITC_REASON
+            if direction == Direction.INWARD and not sup_gstin
+            else "",
             validation_status=_validation_status(issues),
             confidence=confidence.quantize(Decimal("0.001")),
             layout_hash=_layout_hash(parsed),
