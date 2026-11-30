@@ -119,11 +119,19 @@ Organization      id, name, legal_name, pan, aato_bracket, brand_display_name
 GSTINProfile      org, gstin (uq), state_code, trade_name, registration_type
                   (regular|composition|casual|sez|unregistered), is_default,
                   valid_from, valid_to
-User / OrgMembership  role: owner|accountant|reviewer|viewer
+User / OrgMembership  role: owner|accountant|reviewer|viewer|client
                   Permissions — confirm invoices: owner, accountant.
                   Approve/send email drafts: owner, accountant, reviewer.
                   Connect mailbox, edit style guide, manage users: owner only.
                   Viewer: read everything, change nothing.
+                  Client (§16): upload documents, view dashboard + reports,
+                  view/complete/comment on action items — nothing else.
+                  Allow-listed server-side: a view is closed to `client`
+                  unless it opts in.
+ActionItem        org, title, body, kind (suggestion|task|document_request),
+                  status (open|done), due_date (nullable), created_by,
+                  completed_by, completed_at   (§16)
+ActionItemComment action_item, author, body   (§16)
 
 Party             org, kind (vendor|customer|both), legal_name, display_name,
                   gstin (nullable), state_code, pan, primary_email, email_domains[],
@@ -495,6 +503,9 @@ Forecast       POST /api/forecast/run  GET /api/forecast/latest
                GET /api/forecast/risk/customers   GET /api/forecast/anomalies
 Reconciliation POST /api/reconciliation/import-2b  POST .../run?period=
                GET .../{batch}  PATCH .../matches/{id}
+Practice       GET|POST /api/practice/clients   (§16)
+               GET|POST /api/practice/action-items  PATCH .../{id}
+               POST .../{id}/complete   GET|POST .../{id}/comments
 Exports        GET /api/exports/gstr1?period=  GET /api/exports/gstr3b?period=
                GET /api/exports/csv?type=tally|zoho|raw
                GET /api/exports/documents.zip?period=
@@ -520,6 +531,11 @@ errors as RFC 7807.
 /reconciliation three-column 2B vs books
 /settings       GSTINs, categories, users/roles, mailboxes, style guide,
                 templates, extraction toggles, API keys, forecast fixed lines
+/practice       CA multi-client grid: one row per client org, click → switch
+                org + /dashboard; "Add client" dialog (§16)
+/actions        action items: CA creates; client completes and comments (§16)
+Role-filtered nav: client sees only Dashboard, Upload, Reports, Actions.
+Practice shows to users with ≥ 2 orgs or any owner/accountant membership.
 
 ## 12. Security
 
@@ -575,3 +591,59 @@ Platform  Tenant isolation test; docker compose up from a clean clone gives a
 17 Forecasting engine + backtests + risk/anomalies (API)
 18 Forecast UI + dashboard forecast tile + narrative
 19 Document organisation, scheduled reports, deploy, backups
+
+## 16. CA practice and client portal
+
+One CA (chartered accountant) firm serves many client businesses; each client
+business is its own Organization. The CA is a member of every client org; the
+client's own staff are members of their org only. Zoho Books is the benchmark;
+the CA's cross-client view is where we do better.
+
+### 16.1 Role matrix (server-enforced; the UI only hides what the API refuses)
+
+                          owner  accountant  reviewer  viewer  client
+  upload documents          ✓        ✓          –        –       ✓
+  dashboard + reports       ✓        ✓          ✓        ✓       ✓
+  invoices / payments /     ✓        ✓          ✓        ✓       –
+  bank / parties (read)
+  confirm invoices          ✓        ✓          –        –       –
+  inbox, approve/send mail  ✓        ✓          ✓        –       –
+  settings, members         ✓ (owner only for writes)   –       –
+  action items: list        ✓        ✓          ✓        ✓       ✓
+  action items: create/edit ✓        ✓          –        –       –
+  action items: complete    ✓        –          –        –       ✓
+  action items: comment     ✓        ✓          ✓        –       ✓
+
+`client` is allow-listed: a view is closed to it unless the view sets
+`client_allowed = True` (reports, documents, action items). New endpoints are
+therefore closed to clients by default. A test asserts 403 on every forbidden
+endpoint family.
+
+### 16.2 Action items (apps/practice)
+
+The CA's channel to the client: a suggestion ("Move to QRMP"), a task ("Pay the
+October 3B before 20 Nov"), or a document request ("Upload the HDFC statement
+for Oct"). kind: suggestion|task|document_request; status: open|done;
+due_date optional; overdue = open and due_date < today. Completing records
+completed_by/completed_at and an AuditEvent; done is final in v1 (no reopen).
+Comments are a flat thread, oldest first. Items are never deleted.
+
+### 16.3 Practice dashboard
+
+GET /api/practice/clients — every org where the caller is owner or accountant,
+one row each: name, GSTINs, invoices awaiting review, receivables, payables
+(open confirmed invoices, total − amount_paid, as in AR/AP aging §7.2), next
+GST return due, open and overdue action items. Aggregated in the DB with one
+grouped query per metric across all orgs — no per-org queries.
+
+Next GST return due reuses the §3.8 due-date functions exactly as the
+tax-liability report does (monthly filer; QRMP not modelled): the earliest
+GSTR-1 / GSTR-3B due date on or after today for the previous or current month.
+Null when the org has no GSTIN.
+
+POST /api/practice/clients {name, legal_name?, pan?, gstin?, client_email?}
+— caller must be owner or accountant somewhere. Creates the Organization, the
+caller's membership as accountant, the first GSTIN (validated, §3.1) as
+default, and, if client_email is given, a `client` membership via the same
+invite path as POST /api/members. One transaction.
+
