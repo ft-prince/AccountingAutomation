@@ -24,7 +24,7 @@ export type MatchStatus = Schemas["MatchStatusEnum"];
 export type StatementImport = Schemas["Import"];
 export type Notification = Schemas["Notification"];
 export type Party = Schemas["Party"];
-export type PartyKind = Schemas["KindEnum"];
+export type PartyKind = Schemas["PartyKindEnum"];
 export type Category = Schemas["Category"];
 export type GstinProfile = Schemas["GSTINProfile"];
 export type Membership = Schemas["Membership"];
@@ -61,6 +61,14 @@ export type ReportFormat = Schemas["FormatEnum"];
 // ---- GST exports (§10) ------------------------------------------------------------------------
 export type Gstr1Precheck = Schemas["Gstr1Precheck"];
 export type PrecheckIssue = Schemas["PrecheckIssue"];
+
+// ---- Practice (§16) ----------------------------------------------------------------------------
+export type ActionItem = Schemas["ActionItem"];
+export type ActionItemComment = Schemas["ActionItemComment"];
+export type ActionItemKind = Schemas["ActionItemKindEnum"];
+export type ActionItemStatus = Schemas["ActionItemStatusEnum"];
+export type ClientRow = Schemas["ClientRow"];
+export type ClientOrgCreate = Schemas["ClientOrgCreate"];
 
 // ---- Reconciliation (§3.8 / §11) ----------------------------------------------------------------
 export type ReconBatch = Schemas["Batch"];

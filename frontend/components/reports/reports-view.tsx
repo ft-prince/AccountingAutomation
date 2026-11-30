@@ -8,10 +8,12 @@ import { PeriodPicker } from "@/components/primitives/period-picker";
 import { QueryState } from "@/components/primitives/query-state";
 import { Tabs } from "@/components/primitives/tabs";
 import { Button } from "@/components/ui/button";
+import { useUser } from "@/lib/auth";
 import { ICON_STROKE } from "@/lib/constants";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { resolvePeriod, todayIso, type Period } from "@/lib/periods";
 import { useReport, type ReportName, type ReportParams } from "@/lib/reports";
+import { isClient } from "@/lib/roles";
 import { ExportsPanel } from "./exports-panel";
 import { reportTablesToCsvRows, tabulateReport } from "./report-rows";
 import { ReportTable } from "./report-table";
@@ -42,6 +44,7 @@ export function ReportsView({ today, initialReport = "summary" }: { today?: stri
   const [period, setPeriod] = useState<Period>(() => resolvePeriod("fy_to_date", today ?? todayIso()));
   const params: ReportParams = { fy: period.fy, from: period.from, to: period.to, basis };
   const query = useReport(report, params);
+  const { data: me } = useUser();
   const tables = query.data ? tabulateReport(report, query.data) : [];
 
   const exportCsv = () => {
@@ -82,7 +85,8 @@ export function ReportsView({ today, initialReport = "summary" }: { today?: stri
         </div>
       </QueryState>
 
-      <ExportsPanel defaultMonth={period.to} range={{ from: period.from, to: period.to }} />
+      {/* §16.1: GST/Tally exports are CA work; the API refuses them to the client role. */}
+      {!isClient(me?.role) && <ExportsPanel defaultMonth={period.to} range={{ from: period.from, to: period.to }} />}
     </div>
   );
 }

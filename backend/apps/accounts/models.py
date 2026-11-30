@@ -12,6 +12,7 @@ class Role(models.TextChoices):
     ACCOUNTANT = "accountant"
     REVIEWER = "reviewer"
     VIEWER = "viewer"
+    CLIENT = "client"  # §16: the CA's client business user — allow-listed views only
 
 
 class AATOBracket(models.TextChoices):

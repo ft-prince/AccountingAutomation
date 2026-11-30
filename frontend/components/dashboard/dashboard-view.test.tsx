@@ -33,9 +33,14 @@ function json(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 }
 
-function mockFetch() {
+const ME = { user: { id: "u1", email: "ca@firm.example", full_name: "" }, org: null, orgs: [{ id: "o1", name: "Acme", role: "owner" }] };
+
+function mockFetch(role = "owner") {
+  const me = { ...ME, role };
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes("/api/auth/me")) return json(me);
+    if (url.includes("/api/practice/action-items")) return json({ results: [{ id: "a1", title: "Upload Oct HDFC statement", body: "", kind: "document_request", status: "open", due_date: "2026-09-01", is_overdue: true, created_by_email: "ca@firm.example", completed_by_email: null, completed_at: null, created_at: "2026-08-20T10:00:00Z" }], next: null, previous: null });
     if (url.includes("/api/forecast/latest")) return json({ id: "run1", as_of: "2026-09-04", horizon_days: 91, insufficient_history: false, runway_date: null, backtest_coverage: "0.82", backtest_n_origins: 4, points: [{ date: "2026-09-05", p10: "1", p50: "2", p90: "3", deterministic: "2" }] });
     if (url.includes("/api/forecast/anomalies")) return json({ as_of: "2026-09-04", window_days: 90, expenses: [], duplicates: [{ invoice: "inv9", kind: "duplicate", party: "p", party_name: "Acme", category: null, category_name: "", z: null, detail: "same amount within 7 days", related_invoice: "inv8" }], concentration: { top1_party: null, top1_party_name: "", top1_share: "0", top3_parties: [], top3_share: "0", is_top1_flagged: false, is_top3_flagged: false } });
     if (url.includes("/api/forecast/risk/customers")) return json([{ party: "p7", party_name: "Slowpay Ltd", score: "0.91", band: "high", drivers: ["share overdue 60%"], mean_days: "70", std_days: "10", trend_days: "5", share_overdue: "0.6", utilisation: null }]);
@@ -78,7 +83,7 @@ describe("DashboardView", () => {
     expect(screen.getByText("₹3,17,70,377")).toBeInTheDocument(); // net
     expect(screen.getByText("₹11,38,221")).toBeInTheDocument(); // tax due next
     expect(screen.getByText("GSTR-1 · 11 Sep 2026")).toBeInTheDocument();
-    expect(screen.getByText("> horizon")).toBeInTheDocument(); // runway tile from the latest run
+    expect(await screen.findByText("> horizon")).toBeInTheDocument(); // runway tile, once the role is known
     expect(screen.getByText("13w horizon · P50")).toBeInTheDocument();
     expect(screen.getByTestId("forecast-band")).toBeInTheDocument();
     expect(screen.getByText("Bands calibrated · 82% coverage · 4 origins")).toBeInTheDocument();
@@ -94,5 +99,23 @@ describe("DashboardView", () => {
     const urls = fetchSpy.mock.calls.map(([input]) => String(input)).filter((url) => url.includes("/api/reports/"));
     expect(urls.every((url) => url.includes("from=2026-04-01&to=2026-09-04&basis=accrual"))).toBe(true);
     expect(new Set(urls.map((url) => /reports\/([a-z-]+)/.exec(url)?.[1])).size).toBe(9);
+  });
+});
+
+describe("DashboardView for the client role (§16.1)", () => {
+  test("shows reports and open action items but never calls CA-only endpoints", async () => {
+    // Arrange
+    const fetchSpy = mockFetch("client");
+
+    // Act
+    renderWithClient(<DashboardView today="2026-09-04" />);
+
+    // Assert
+    expect(await screen.findByText("Upload Oct HDFC statement")).toBeInTheDocument();
+    expect(screen.getByText("due 1 Sep 2026")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("₹1,27,92,026")).toBeInTheDocument());
+    expect(screen.queryByTestId("forecast-band")).not.toBeInTheDocument();
+    const urls = fetchSpy.mock.calls.map(([input]) => String(input));
+    expect(urls.some((url) => /\/api\/(mail|forecast|notifications|bank)/.test(url))).toBe(false);
   });
 });

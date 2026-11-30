@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   BookOpen,
+  Briefcase,
   Building2,
   ClipboardCheck,
   FileText,
@@ -8,6 +9,7 @@ import {
   Landmark,
   LayoutDashboard,
   LineChart,
+  ListChecks,
   PieChart,
   Settings,
   Upload,
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 
 export const NAV_ICONS: Record<string, LucideIcon> = {
+  "/practice": Briefcase,
   "/dashboard": LayoutDashboard,
   "/upload": Upload,
   "/review": ClipboardCheck,
@@ -25,6 +28,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   "/parties": Building2,
   "/inbox": Inbox,
   "/reports": PieChart,
+  "/actions": ListChecks,
   "/forecast": LineChart,
   "/reconciliation": ArrowLeftRight,
   "/settings": Settings,

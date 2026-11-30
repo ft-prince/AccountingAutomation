@@ -7,7 +7,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import APIKey, GSTINProfile, OrgMembership, Role, User
+from apps.accounts.models import APIKey, GSTINProfile, OrgMembership, Role
 from apps.accounts.serializers import (
     SETTINGS_KEYS,
     APIKeySerializer,
@@ -21,6 +21,7 @@ from apps.accounts.serializers import (
     SettingsSerializer,
     SwitchOrgSerializer,
 )
+from apps.accounts.services import invite_member
 from apps.core.api import HasOrg, OrgScopedViewSet, current_membership, current_org, require_role
 
 
@@ -177,9 +178,8 @@ class MemberViewSet(OrgScopedViewSet):
     def create(self, request: Request, *args, **kwargs) -> Response:  # type: ignore[no-untyped-def]
         ser = MemberWriteSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        user, _ = User.objects.get_or_create(email=ser.validated_data["email"])
-        membership, created = OrgMembership.objects.get_or_create(
-            org=current_org(request), user=user, defaults={"role": ser.validated_data["role"]}
+        membership, created = invite_member(
+            current_org(request), ser.validated_data["email"], ser.validated_data["role"]
         )
         if not created:
             return Response({"detail": "Already a member."}, status=status.HTTP_409_CONFLICT)

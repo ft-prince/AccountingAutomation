@@ -13,10 +13,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "@/hooks/use-toast";
 import { ICON_STROKE } from "@/lib/constants";
 import { useInviteMember, useMembers, useRemoveMember, useUpdateMemberRole } from "@/lib/settings";
+import { MEMBER_ROLES } from "@/lib/roles";
 import { toastApiError } from "@/lib/toast";
 import type { MemberRole, Membership } from "@/lib/types";
 
-export const MEMBER_ROLES: readonly MemberRole[] = ["owner", "accountant", "reviewer", "viewer"];
 const DEFAULT_ROLE: MemberRole = "viewer";
 
 function InviteForm() {
