@@ -40,3 +40,10 @@ def client_b(org_b):  # type: ignore[no-untyped-def]
 def viewer_client(org_a):  # type: ignore[no-untyped-def]
     m = MembershipFactory(org=org_a.org, role=Role.VIEWER)
     return client_for(m)
+
+
+@pytest.fixture
+def portal_client(org_a):  # type: ignore[no-untyped-def]
+    """An API client logged in as a §16 `client` member of org_a."""
+    m = MembershipFactory(org=org_a.org, role=Role.CLIENT)
+    return client_for(m)

@@ -137,3 +137,12 @@ def test_missing_document_is_noop() -> None:
 def test_extraction_is_rate_limited_and_retries_wait() -> None:
     assert extract_document.rate_limit  # paced to the provider's token budget
     assert extract_document.max_retries == 5  # six attempts, mostly waiting on the limiter
+
+
+def test_client_role_can_upload(portal_client, pdf_bytes) -> None:  # type: ignore[no-untyped-def]
+    """§16.1: a client uploads their own documents; the CA reviews them."""
+    assert _upload(portal_client, "inv.pdf", pdf_bytes).status_code == 201
+
+
+def test_viewer_cannot_upload(viewer_client, pdf_bytes) -> None:  # type: ignore[no-untyped-def]
+    assert _upload(viewer_client, "inv.pdf", pdf_bytes).status_code == 403

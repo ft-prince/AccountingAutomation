@@ -24,8 +24,15 @@ def current_membership(request: Any) -> OrgMembership | None:
 
 
 class HasOrg(permissions.BasePermission):
+    """Authenticated with a current org. §16.1: the `client` role is allow-listed — it only
+    reaches views that set `client_allowed = True`, so new endpoints are closed to it by default."""
+
     def has_permission(self, request: Request, view: Any) -> bool:
-        return bool(request.user.is_authenticated and getattr(request, "org", None))
+        if not (request.user.is_authenticated and getattr(request, "org", None)):
+            return False
+        membership = getattr(request, "membership", None)
+        is_client = bool(membership and membership.role == Role.CLIENT)
+        return not is_client or getattr(view, "client_allowed", False)
 
 
 def require_role(*roles: str) -> type[permissions.BasePermission]:

@@ -12,6 +12,7 @@ class ReportView(APIView):
     """GET /api/reports/{name}?fy=&from=&to=&basis=accrual|cash"""
 
     permission_classes = [IsAuthenticated, HasOrg]
+    client_allowed = True  # §16.1
 
     def get(self, request: Request, name: str) -> Response:
         fn = REPORTS.get(name)

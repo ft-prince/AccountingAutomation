@@ -8,7 +8,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.api import HasOrg, OrgScopedViewSet, current_org
+from apps.accounts.models import Role
+from apps.core.api import WRITE_ROLES, HasOrg, OrgScopedViewSet, current_org, require_role
 from apps.core.throttling import ExtractionThrottle, UploadThrottle
 from apps.documents import storage
 from apps.documents.models import Document, DocumentStatus
@@ -27,6 +28,8 @@ class DocumentViewSet(OrgScopedViewSet):
     serializer_class = DocumentSerializer
     parser_classes = [MultiPartParser]
     http_method_names = ["get", "post", "head", "options"]
+    client_allowed = True  # §16.1: clients upload and see their own documents
+    write_roles = (*WRITE_ROLES, Role.CLIENT)
 
     def get_queryset(self):  # type: ignore[no-untyped-def]
         qs = super().get_queryset()  # type: ignore[no-untyped-call]
@@ -76,7 +79,7 @@ class DocumentViewSet(OrgScopedViewSet):
                     results.append({"original_filename": name, "error": str(exc.detail)})
         return Response({"results": results}, status=status.HTTP_207_MULTI_STATUS)
 
-    @action(detail=True, methods=["post"])
+    @action(detail=True, methods=["post"], permission_classes=[require_role(*WRITE_ROLES)])
     def reextract(self, request: Request, pk: str) -> Response:
         """Queue a fresh ExtractionRun; existing runs are never mutated."""
         doc = self.get_object()
