@@ -272,18 +272,178 @@ const SCENES = [
   },
 ];
 
+// ------------------------------------------------------------------ modules (for the owner's team)
+// MODULES=all node record.mjs → one folder + film per module: videos/vN-1-invoices/full.mp4, …
+// MODULES=3 node record.mjs   → just one module.
+
+const scene = (key) => SCENES.find((s) => s.key === key);
+
+async function firstOutwardInvoiceId(page) {
+  return page.evaluate(async () => {
+    const r = await fetch("/api/invoices/?direction=outward&status=confirmed");
+    return (await r.json()).results[0].id;
+  });
+}
+
+async function tab(page, name, label, text, hold = 3200) {
+  await click(page, page.getByRole("tab", { name, exact: true }), 1400);
+  await caption(page, label, text, hold);
+}
+
+const MODULES = [
+  {
+    slug: "1-invoices",
+    scenes: [
+      {
+        key: "m1-01-overview",
+        async run(page) {
+          await go(page, "/dashboard");
+          await card(page, "", "Invoices, <em>handled</em>.", "From a PDF in the inbox to a GST-checked, ledger-posted invoice — with a human in the loop.", 4200);
+          await caption(page, "Business overview", "Cash, receivables, payables and the next GST payment — straight from confirmed books.", 3600);
+          await pointAt(page, page.getByText("Tax due next", { exact: true }).first());
+          await pause(page, 1200);
+          await scroll(page, 560);
+          await caption(page, "Business overview", "A 13-week cashflow forecast sits under the numbers, refreshed as invoices land.", 3200);
+        },
+      },
+      { key: "m1-02-upload", run: (page) => scene("02-upload").run(page) },
+      { key: "m1-03-review", run: (page) => scene("03-review").run(page) },
+      {
+        key: "m1-04-invoice-document",
+        async run(page) {
+          await go(page, "/invoices");
+          await caption(page, "Invoices", "Every confirmed invoice, searchable by party, period, status and amount.", 2800);
+          await go(page, `/invoices/${await firstOutwardInvoiceId(page)}`);
+          await caption(page, "Tax invoice", "Each sale renders as a GST tax invoice in the Renata format — logo, GSTIN, Bill To / Ship To, place of supply.", 4200);
+          await scroll(page, 380);
+          await caption(page, "Tax invoice", "IGST for inter-state, CGST + SGST for intra-state, amount in words, terms and signature block.", 3800);
+          await scroll(page, -600);
+          await pointAt(page, page.getByRole("button", { name: "Print" }));
+          await caption(page, "Tax invoice", "Print or save as PDF — only the invoice prints, always on white paper.", 3000);
+        },
+      },
+      {
+        key: "m1-05-letterhead",
+        async run(page) {
+          await go(page, "/settings");
+          await pointAt(page, page.getByRole("heading", { name: "Invoice letterhead" }));
+          await caption(page, "Settings", "Address, contact, MSME/Udyam number and terms are set once and printed on every sales invoice.", 3800);
+        },
+      },
+    ],
+  },
+  {
+    slug: "2-gst",
+    scenes: [
+      {
+        key: "m2-01-precheck",
+        async run(page) {
+          await go(page, "/reports");
+          await card(page, "", "GST, <em>checked before filing</em>.", "IGST on an intra-state sale or CGST/SGST on an inter-state one is caught before the return is built.", 4200);
+          const month = page.getByLabel("GST return month");
+          await pointAt(page, month);
+          await month.fill("2026-11");
+          await pause(page, 1600);
+          await pointAt(page, page.getByText(/Pre-filing check/).first());
+          await caption(page, "GSTR-1 pre-filing check", "Every outward invoice of the month is checked: tax head vs place of supply vs the customer's GSTIN state.", 4200);
+          await caption(page, "GSTR-1 pre-filing check", "Any mismatch lists the invoice and blocks the GSTR-1 export until it is corrected. Passed here.", 3800);
+        },
+      },
+      {
+        key: "m2-02-tax-liability",
+        async run(page) {
+          await go(page, "/reports");
+          await caption(page, "Reports", "Output tax, eligible ITC, blocked credit and RCM — net GST payable by period, with due dates.", 3600);
+          await scroll(page, 700);
+          await pause(page, 1800);
+        },
+      },
+      { key: "m2-03-reconciliation", run: (page) => scene("08-gstr2b").run(page) },
+    ],
+  },
+  {
+    slug: "3-accounting",
+    scenes: [
+      {
+        key: "m3-01-ledgers",
+        async run(page) {
+          await go(page, "/reports/ledgers");
+          await card(page, "", "Books that <em>write themselves</em>.", "Every confirmed invoice and payment posts double-entry. Ledgers for customers, vendors and expenses are created automatically.", 4400);
+          await caption(page, "Ledgers", "One ledger per customer, vendor, expense category and bank account — opened the first time it is used.", 3800);
+          await type(page, page.getByLabel("Search ledgers"), "Tata");
+          await pause(page, 1200);
+          await click(page, page.locator("main a[href^='/reports/ledgers/']").first(), 1800);
+          await caption(page, "Ledger statement", "Every entry with its source invoice or payment and a running balance.", 3600);
+        },
+      },
+      {
+        key: "m3-02-statements",
+        async run(page) {
+          await go(page, "/reports/statements");
+          await caption(page, "Financial statements", "Built from the ledger, month by month. No spreadsheet, no year-end scramble.", 3000);
+          await tab(page, "P&L", "Profit & loss", "Monthly P&L: revenue, direct and indirect expenses, net profit — Schedule III grouping.");
+          await tab(page, "Balance sheet", "Balance sheet", "Month-end balance sheet. Assets equal liabilities plus equity — checked on every run.");
+          await tab(page, "Cash flow", "Cash flow", "Cash flow by operating, investing and financing activity; closing cash ties to the bank ledgers.");
+          await tab(page, "Ratios", "Key ratios", "Current ratio, debt-equity, margins, return on equity, working capital.", 3600);
+        },
+      },
+    ],
+  },
+  {
+    slug: "4-ca-practice",
+    scenes: [
+      {
+        key: "m4-01-practice",
+        async run(page) {
+          await go(page, "/practice");
+          await card(page, "", "One workspace for <em>every client</em>.", "A CA runs all client books from one login. Clients upload, see their numbers and act on suggestions.", 4400);
+          await caption(page, "Practice", "Every client at a glance: invoices awaiting review, receivables, payables, next GST due, open actions.", 4000);
+          await click(page, page.getByRole("button", { name: "Add client" }).first(), 1000);
+          await type(page, page.getByLabel("Name", { exact: true }), "Sharma Auto Components");
+          await type(page, page.getByLabel("Legal name"), "Sharma Auto Components Pvt Ltd");
+          await caption(page, "Practice", "Add a client with its GSTIN and invite the client's own user — they get the client role.", 3200);
+          await click(page, page.getByRole("dialog").getByRole("button", { name: "Add client" }), 2000);
+        },
+      },
+      {
+        key: "m4-02-actions",
+        async run(page) {
+          await go(page, "/actions");
+          await caption(page, "Action items", "The CA's channel to the client: suggestions, tasks and document requests.", 3000);
+          await click(page, page.getByRole("button", { name: "New action" }), 900);
+          await type(page, page.getByLabel("Title"), "Upload November HDFC statement");
+          await type(page, page.getByLabel("Details"), "Needed to close November books and file GSTR-3B.");
+          await click(page, page.getByRole("button", { name: "Create" }), 1800);
+          await caption(page, "Action items", "The client sees it on their dashboard, comments, and marks it done.", 3400);
+        },
+      },
+      {
+        key: "m4-03-forecast",
+        async run(page) {
+          await go(page, "/forecast");
+          await caption(page, "Forecast", "13-week and 12-month cashflow with P10–P90 bands, runway and what-if scenarios.", 3800);
+          await scroll(page, 520);
+          await pause(page, 1400);
+          await page.evaluate(() => window.__demo.clearCaption());
+          await card(page, "", "Upload. Check. <em>Close the books.</em>", "GST-checked invoices · automatic ledgers · monthly statements · one place for every client.", 4500);
+        },
+      },
+    ],
+  },
+];
+
 // ------------------------------------------------------------------ runner
 
-function nextVersionDir() {
+function nextVersionDir(name = "") {
   mkdirSync(ROOT, { recursive: true });
   if (process.env.DRAFT) {
-    const draft = join(ROOT, "_draft");
+    const draft = join(ROOT, name ? `_draft-${name}` : "_draft");
     rmSync(draft, { recursive: true, force: true });
     mkdirSync(draft);
     return draft;
   }
-  const n = readdirSync(ROOT).map((d) => /^v(\d+)$/.exec(d)?.[1]).filter(Boolean).map(Number);
-  const dir = join(ROOT, `v${Math.max(0, ...n) + 1}`);
+  const n = readdirSync(ROOT).map((d) => /^v(\d+)/.exec(d)?.[1]).filter(Boolean).map(Number);
+  const dir = join(ROOT, `v${Math.max(0, ...n) + 1}${name ? `-${name}` : ""}`);
   mkdirSync(dir);
   return dir;
 }
@@ -299,7 +459,7 @@ function duration(file) {
   return Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString().trim());
 }
 
-// Each clip fades into the next; the whole film fades in from and out to the cream paper colour.
+// Each clip fades into the next; the whole film fades in from and out to the paper colour (§9 canvas).
 function joinWithCrossfades(clips, outFile) {
   const inputs = clips.flatMap((c) => ["-i", c]);
   const durations = clips.map(duration);
@@ -313,7 +473,7 @@ function joinWithCrossfades(clips, outFile) {
     parts.push(`${last}[${i}:v]xfade=transition=fade:duration=${FADE}:offset=${offset.toFixed(3)}${label}`);
     last = label;
   }
-  parts.push(`${last}fade=t=in:st=0:d=0.6:color=0xF7F2EA,fade=t=out:st=${(total - 0.8).toFixed(3)}:d=0.8:color=0xF7F2EA,format=yuv420p[v]`);
+  parts.push(`${last}fade=t=in:st=0:d=0.6:color=0xF5F7F9,fade=t=out:st=${(total - 0.8).toFixed(3)}:d=0.8:color=0xF5F7F9,format=yuv420p[v]`);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...inputs, "-filter_complex", parts.join(";"), "-map", "[v]", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-r", "30", "-movflags", "+faststart", outFile]);
 }
 
@@ -339,14 +499,8 @@ function rejoin(version) {
   console.log(`→ ${dir}/full.mp4 rebuilt from ${clips.length} clips`);
 }
 
-async function main() {
-  if (process.env.REJOIN) return rejoin(process.env.REJOIN);
-  const only = process.env.SCENES?.split(",").map((s) => s.trim());
-  const scenes = only ? SCENES.filter((s) => only.some((o) => s.key.startsWith(o))) : SCENES;
-  const out = nextVersionDir();
+async function recordScenes(browser, storageState, scenes, out) {
   const raw = join(out, ".raw");
-  const browser = await chromium.launch();
-  const storageState = await login(browser);
   const clips = [];
   const failures = [];
   for (const scene of scenes) {
@@ -371,12 +525,28 @@ async function main() {
     toMp4(webm, mp4, READY.get(page) ?? 0);
     clips.push(mp4);
   }
-  await browser.close();
   joinWithCrossfades(clips, join(out, "full.mp4"));
   rmSync(raw, { recursive: true, force: true });
   writeFileSync(join(out, "README.txt"), `Recorded ${new Date().toISOString()} from ${BASE}\nScenes: ${scenes.map((s) => s.key).join(", ")}\n${failures.length ? `FAILED: ${failures.join("; ")}\n` : "All scenes ok.\n"}`);
-  console.log(`\n→ ${out}${failures.length ? `  (${failures.length} scene(s) failed)` : ""}`);
-  if (failures.length) process.exitCode = 1;
+  console.log(`→ ${out}${failures.length ? `  (${failures.length} scene(s) failed)` : ""}\n`);
+  return failures.length;
+}
+
+async function main() {
+  if (process.env.REJOIN) return rejoin(process.env.REJOIN);
+  const browser = await chromium.launch();
+  const storageState = await login(browser);
+  let failed = 0;
+  if (process.env.MODULES) {
+    const wanted = process.env.MODULES === "all" ? MODULES : MODULES.filter((m) => process.env.MODULES.split(",").some((n) => m.slug.startsWith(n.trim())));
+    for (const module of wanted) failed += await recordScenes(browser, storageState, module.scenes, nextVersionDir(module.slug));
+  } else {
+    const only = process.env.SCENES?.split(",").map((s) => s.trim());
+    const scenes = only ? SCENES.filter((s) => only.some((o) => s.key.startsWith(o))) : SCENES;
+    failed = await recordScenes(browser, storageState, scenes, nextVersionDir());
+  }
+  await browser.close();
+  if (failed) process.exitCode = 1;
 }
 
 await main();

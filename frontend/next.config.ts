@@ -11,6 +11,8 @@ const API_PROXY_URL =
   process.env.API_PROXY_URL ?? (IN_DOCKER ? "http://backend:8000" : "http://localhost:8000");
 
 const nextConfig: NextConfig = {
+  // Dev-only "N" badge overlapped the sidebar user card (and showed up in demo recordings).
+  devIndicators: false,
   output: "standalone",
   outputFileTracingRoot: __dirname,
   // Django's DRF router URLs end in "/"; without this Next would 308 them to the
