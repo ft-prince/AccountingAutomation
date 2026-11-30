@@ -46,6 +46,7 @@ function invoice(id: string, number: string, overrides: Partial<InvoiceDetail> =
     issue_count: 0,
     created_at: "",
     updated_at: "",
+    letterhead: { seller: { name: "", address: "", gstin: "", state: "", phone: "", email: "", website: "", udyam_no: "" }, bill_to: { name: "", address: "", gstin: "", state: "", phone: "", email: "", website: "", udyam_no: "" }, ship_to: { name: "", address: "", gstin: "", state: "", phone: "", email: "", website: "", udyam_no: "" }, place_of_supply: "", terms: "" },
     document: null as unknown as string,
     lines: [
       {
@@ -132,7 +133,8 @@ describe("ReviewScreen", () => {
     renderScreen();
     const number = await screen.findByLabelText("Invoice number");
     expect(number).toHaveValue("PEND-001");
-    expect(number).toHaveFocus();
+    // focus is set in an effect that runs after the field first renders
+    await waitFor(() => expect(number).toHaveFocus());
     expect(number).toHaveClass("border-accent");
     expect(screen.getByTestId("queue-position")).toHaveTextContent("1 of 2 · 2 remaining");
   });

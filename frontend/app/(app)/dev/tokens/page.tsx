@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DARK_TOKENS, LIGHT_TOKENS } from "@/lib/tokens";
+import { DARK_TOKENS, LIGHT_TOKENS, PAPER_TOKENS } from "@/lib/tokens";
 import { PeriodPickerDemo } from "./period-picker-demo";
 import { ErrorBoundaryDemo } from "./error-boundary-demo";
 
@@ -41,29 +41,25 @@ export default function TokensPage() {
       <header className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            Design <span className="font-display italic text-accent">tokens</span>.
+            Design <span className="text-accent">tokens</span>.
           </h1>
-          <p className="mt-1 text-sm text-muted">PROJECT_SPECS §9 — every colour, both fonts, every primitive. Verify in light and dark.</p>
+          <p className="mt-1 text-sm text-muted">PROJECT_SPECS §9 — every colour, the font, every primitive. Verify in light and dark.</p>
         </div>
         <ThemeToggle />
       </header>
 
       <Swatches title="Light palette" tokens={LIGHT_TOKENS} />
       <Swatches title="Dark palette" tokens={DARK_TOKENS} />
+      <Swatches title="Invoice paper" tokens={PAPER_TOKENS} />
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Type — Plus Jakarta Sans</h2>
+        <h2 className="text-lg font-semibold">Type — Open Sans</h2>
         <div className="rounded-card border border-border bg-surface p-5">
           {SANS_WEIGHTS.map((weight) => (
             <p key={weight} className="text-xl" style={{ fontWeight: weight }}>
               {weight} — Receivables ageing ₹12,34,567.89 · GSTR-3B due 20 Oct
             </p>
           ))}
-        </div>
-        <h2 className="text-lg font-semibold">Type — Instrument Serif italic (display only)</h2>
-        <div className="rounded-card border border-border bg-surface p-5">
-          <p className="font-display text-4xl italic">400 italic — Cashflow, forecast.</p>
-          <p className="mt-2 font-display text-3xl italic tabular-nums">₹1,23,45,678.90</p>
         </div>
       </section>
 

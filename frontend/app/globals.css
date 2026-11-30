@@ -2,13 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
-/* PROJECT_SPECS §9 — light theme. Hex values mirror lib/tokens.ts. */
+/* PROJECT_SPECS §9 — light theme (renataiot.com). Hex values mirror lib/tokens.ts. */
 :root {
-  --background: #f5efe6; /* cream-100 */
-  --surface: #faf7f2; /* cream-50 */
-  --border: #eadfcf; /* cream-200 */
-  --foreground: #161514; /* ink */
-  --muted: #635e59; /* ink-muted */
+  --background: #f5f7f9; /* canvas */
+  --surface: #ffffff; /* paper */
+  --border: #e4e7ec; /* line */
+  --foreground: #3d4459; /* ink */
+  --muted: #666a75; /* ink-muted */
+  --accent-rgb: 70 50 218; /* accent #4632DA */
   --success: #2f7d4f;
   --warning: #b7791f;
   --danger: #b23a2e;
@@ -19,24 +20,26 @@
   --card-foreground: var(--foreground);
   --popover: var(--surface);
   --popover-foreground: var(--foreground);
-  --primary: #de5d35; /* accent */
-  --primary-foreground: #faf7f2; /* cream-50 */
+  --primary: rgb(var(--accent-rgb));
+  --primary-foreground: #ffffff;
   --secondary: var(--border); /* subtle fills: hover rows, skeletons, chips */
   --secondary-foreground: var(--foreground);
   --destructive: var(--danger);
-  --destructive-foreground: #faf7f2;
+  --destructive-foreground: #ffffff;
   --input: var(--border);
-  --ring: #de5d35;
+  --ring: rgb(var(--accent-rgb));
   --radius: 12px;
 }
 
-/* §9 — dark theme, semantics lightened one step */
+/* §9 — dark theme (renataiot.com hero navy), accent + semantics lightened one step */
 [data-theme="dark"] {
-  --background: #161514;
-  --surface: #1f1d1b;
-  --border: #2c2925;
-  --foreground: #f5efe6;
-  --muted: #a39e97;
+  --background: #0c0c23;
+  --surface: #15153a;
+  --border: #2a2a55;
+  --foreground: #f5f7f9;
+  --muted: #a6a9ae;
+  --accent-rgb: 142 128 245; /* #8E80F5 */
+  --primary-foreground: #0c0c23;
   --success: #4a9d6a;
   --warning: #d29a3a;
   --danger: #d25a4c;
@@ -82,8 +85,37 @@
     transform: scaleX(1);
   }
 
-  /* /login only — the single place a gradient is permitted (§9) */
-  .cream-wash {
-    background: linear-gradient(135deg, var(--surface) 0%, var(--background) 55%, var(--border) 100%);
+  /* /login only — the single place a gradient is permitted (§9); soft indigo wash, as on renataiot.com */
+  .login-wash {
+    background: linear-gradient(130deg, rgb(var(--accent-rgb) / 0.08) 0%, var(--background) 55%, var(--surface) 100%);
+  }
+
+  /* Print: only the element marked .print-area (e.g. an invoice) — app chrome is hidden. */
+  @media print {
+    /* paper is white whatever the screen theme */
+    :root,
+    [data-theme="dark"] {
+      --background: #ffffff;
+      --surface: #ffffff;
+      --border: #e4e7ec;
+      --foreground: #3d4459;
+      --muted: #666a75;
+      --accent-rgb: 70 50 218;
+    }
+    body * {
+      visibility: hidden;
+    }
+    .print-area,
+    .print-area * {
+      visibility: visible;
+    }
+    .print-area {
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 100%;
+    }
+    .no-print {
+      display: none !important;
+    }
   }
 }

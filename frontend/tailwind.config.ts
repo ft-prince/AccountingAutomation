@@ -1,6 +1,6 @@
 import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
-import { LIGHT_TOKENS } from "./lib/tokens";
+import { LIGHT_TOKENS, PAPER_TOKENS } from "./lib/tokens";
 
 // PROJECT_SPECS §9 — the only permitted colours and fonts.
 // shadcn/ui colour names (primary, card, popover, secondary, destructive, input, ring)
@@ -11,9 +11,10 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        cream: { 50: LIGHT_TOKENS["cream-50"], 100: LIGHT_TOKENS["cream-100"], 200: LIGHT_TOKENS["cream-200"] },
-        accent: { DEFAULT: LIGHT_TOKENS.accent, 600: LIGHT_TOKENS["accent-600"], foreground: LIGHT_TOKENS["cream-50"] },
+        // accent is theme-dependent (indigo is too dark on navy), channels keep /opacity modifiers working
+        accent: { DEFAULT: "rgb(var(--accent-rgb) / <alpha-value>)", 600: LIGHT_TOKENS["accent-600"], foreground: LIGHT_TOKENS.paper },
         ink: { DEFAULT: LIGHT_TOKENS.ink, muted: LIGHT_TOKENS["ink-muted"] },
+        doc: { ink: PAPER_TOKENS["doc-ink"], line: PAPER_TOKENS["doc-line"], band: PAPER_TOKENS["doc-band"] },
         success: "var(--success)",
         warning: "var(--warning)",
         danger: "var(--danger)",
@@ -35,7 +36,6 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        display: ["var(--font-display)", "Georgia", "serif"],
       },
       borderRadius: {
         card: "var(--radius)",

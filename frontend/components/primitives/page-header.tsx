@@ -19,7 +19,7 @@ export function PageHeader({ title, emphasis, description, actions, className }:
           {emphasis && (
             <>
               {" "}
-              <span className="font-display italic text-accent">{emphasis}</span>.
+              <span className="text-accent">{emphasis}</span>.
             </>
           )}
         </h1>

@@ -28,7 +28,7 @@ export interface ChartColors {
 }
 
 function paletteFor(isDark: boolean): ChartColors {
-  const accent = LIGHT_TOKENS.accent;
+  const accent = isDark ? DARK_TOKENS.accent : LIGHT_TOKENS.accent;
   const ink = isDark ? DARK_TOKENS.text : LIGHT_TOKENS.ink;
   const muted = isDark ? DARK_TOKENS.muted : LIGHT_TOKENS["ink-muted"];
   const tints = ACCENT_TINTS.map((alpha) => `${accent}${alpha}`);
@@ -39,8 +39,8 @@ function paletteFor(isDark: boolean): ChartColors {
     band: `${accent}${ALPHA_12}`,
     ink,
     muted,
-    grid: isDark ? DARK_TOKENS.border : LIGHT_TOKENS["cream-200"],
-    surface: isDark ? DARK_TOKENS.surface : LIGHT_TOKENS["cream-50"],
+    grid: isDark ? DARK_TOKENS.border : LIGHT_TOKENS.line,
+    surface: isDark ? DARK_TOKENS.surface : LIGHT_TOKENS.paper,
     success: isDark ? DARK_TOKENS.success : LIGHT_TOKENS.success,
     danger: isDark ? DARK_TOKENS.danger : LIGHT_TOKENS.danger,
     categorical: [...tints, `${muted}${ALPHA_40}`],

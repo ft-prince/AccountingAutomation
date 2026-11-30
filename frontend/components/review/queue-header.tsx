@@ -49,7 +49,7 @@ export function QueueHeader({ position, total, remaining, invoice, saveStatus, c
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">
-            Review <span className="font-display italic">queue</span>.
+            Review <span className="text-accent">queue</span>.
           </h1>
           <span className="text-sm text-muted tabular-nums" data-testid="queue-position">
             {total === 0 ? "Nothing waiting" : `${position} of ${total} · ${remaining} remaining`}
