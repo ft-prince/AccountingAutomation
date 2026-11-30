@@ -434,9 +434,10 @@ Dark theme (data-theme="dark"): background #161514, surface #1F1D1B, border
 one step. Every screen is verified in both.
 
 Type: 'Plus Jakarta Sans' 400/500/600/700/800 for UI and body; 'Instrument
-Serif' italic for display emphasis — page titles, KPI headline numbers, the one
-serif-italic word in a heading ("Cashflow, forecast."). Never serif in tables,
-forms, or body copy. Tabular figures (font-variant-numeric: tabular-nums) on every
+Serif' italic for display emphasis — page titles and the one serif-italic word in
+a heading ("Cashflow, forecast."). KPI tile numbers are Plus Jakarta Sans 600,
+upright, whole rupees (no paise) — changed Nov 2026 on owner feedback. Never serif
+in tables, forms, KPI numbers, or body copy. Tabular figures (font-variant-numeric: tabular-nums) on every
 number column.
 
 Shape and motion: 12px radius on cards, full-pill on buttons and chips; 1px

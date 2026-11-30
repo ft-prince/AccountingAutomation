@@ -25,7 +25,7 @@ export function StatTile({ label, value, delta, hint, className }: StatTileProps
   return (
     <div className={cn("lift rounded-card border border-border bg-surface p-5", className)}>
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-2 font-display text-3xl italic leading-none tracking-tight tabular-nums">{value}</p>
+      <p className="mt-2 font-sans text-2xl font-semibold leading-none tracking-tight tabular-nums">{value}</p>
       {(delta || hint) && (
         <div className="mt-3 flex items-center gap-2 text-xs">
           {delta && deltaStyle && (

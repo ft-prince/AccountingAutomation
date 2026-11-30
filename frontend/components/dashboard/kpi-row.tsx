@@ -8,6 +8,9 @@ import { horizonLabel, runwayLabel } from "@/lib/forecast-data";
 import type { AgingReport, CashPositionReport, SummaryReport, TaxLiabilityReport } from "@/lib/reports";
 import type { ForecastRun } from "@/lib/types";
 
+// ponytail: KPI tiles show whole rupees (boss's call, Nov 2026); tables and reports keep paise.
+const rupees = (amount: string) => formatINR(amount, { paise: false });
+
 export interface KpiRowProps {
   periodLabel: string;
   cash: CashPositionReport | undefined;
@@ -29,13 +32,13 @@ export function KpiRow({ periodLabel, cash, arAging, apAging, summary, tax, fore
   const nextReturn = tax?.upcoming[0];
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6" aria-label="Key figures">
-      <TileOrSkeleton label="Cash position" value={cash && formatINR(cash.total_cash)} hint={cash?.accounts[0] ? `as of ${formatDate(cash.accounts[0].as_of)}` : "no bank account"} />
-      <TileOrSkeleton label="Receivables" value={arAging && formatINR(arAging.totals.total)} hint={arAging && `${arAging.open_invoices} open · as of ${formatDate(arAging.as_of)}`} />
-      <TileOrSkeleton label="Payables" value={apAging && formatINR(apAging.totals.total)} hint={apAging && `${apAging.open_invoices} open`} />
-      <TileOrSkeleton label={`Net · ${periodLabel}`} value={summary && formatINR(summary.net)} hint={summary && `${summary.meta.pending_count} pending excluded`} />
+      <TileOrSkeleton label="Cash position" value={cash && rupees(cash.total_cash)} hint={cash?.accounts[0] ? `as of ${formatDate(cash.accounts[0].as_of)}` : "no bank account"} />
+      <TileOrSkeleton label="Receivables" value={arAging && rupees(arAging.totals.total)} hint={arAging && `${arAging.open_invoices} open · as of ${formatDate(arAging.as_of)}`} />
+      <TileOrSkeleton label="Payables" value={apAging && rupees(apAging.totals.total)} hint={apAging && `${apAging.open_invoices} open`} />
+      <TileOrSkeleton label={`Net · ${periodLabel}`} value={summary && rupees(summary.net)} hint={summary && `${summary.meta.pending_count} pending excluded`} />
       <TileOrSkeleton
         label="Tax due next"
-        value={tax ? (nextReturn ? formatINR(nextReturn.amount) : "—") : undefined}
+        value={tax ? (nextReturn ? rupees(nextReturn.amount) : "—") : undefined}
         hint={nextReturn ? `${nextReturn.return} · ${formatDate(nextReturn.due)}` : "no upcoming return"}
       />
       {forecast === undefined ? (

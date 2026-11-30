@@ -11,13 +11,14 @@ function groupIndian(intPart: string): string {
   return `${rest},${last3}`;
 }
 
-/** "123456.7" → "₹1,23,456.70" */
-export function formatINR(amount: string, opts: { symbol?: boolean } = {}): string {
-  const value = new Big(amount).toFixed(2);
+/** "123456.7" → "₹1,23,456.70"; with `paise: false` → "₹1,23,457" (big.js default rounding = ROUND_HALF_UP). */
+export function formatINR(amount: string, opts: { symbol?: boolean; paise?: boolean } = {}): string {
+  const showPaise = opts.paise !== false;
+  const value = new Big(amount).toFixed(showPaise ? 2 : 0);
   const negative = value.startsWith("-");
   const [intPart, frac] = (negative ? value.slice(1) : value).split(".");
   const symbol = opts.symbol === false ? "" : "₹";
-  return `${negative ? "-" : ""}${symbol}${groupIndian(intPart)}.${frac}`;
+  return `${negative ? "-" : ""}${symbol}${groupIndian(intPart)}${showPaise ? `.${frac}` : ""}`;
 }
 
 /** Axis labels above 1,00,000: "250000" → "₹2.5L", "12500000" → "₹1.25Cr" */

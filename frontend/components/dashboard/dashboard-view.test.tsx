@@ -72,11 +72,11 @@ describe("DashboardView", () => {
     renderWithClient(<DashboardView today="2026-09-04" />);
 
     // Assert
-    await waitFor(() => expect(screen.getByText("₹9,05,86,823.00")).toBeInTheDocument());
-    expect(screen.getByText("₹1,27,92,026.00")).toBeInTheDocument(); // receivables
-    expect(screen.getByText("₹2,87,028.00")).toBeInTheDocument(); // payables
-    expect(screen.getByText("₹3,17,70,377.00")).toBeInTheDocument(); // net
-    expect(screen.getByText("₹11,38,221.00")).toBeInTheDocument(); // tax due next
+    await waitFor(() => expect(screen.getByText("₹9,05,86,823")).toBeInTheDocument());
+    expect(screen.getByText("₹1,27,92,026")).toBeInTheDocument(); // receivables
+    expect(screen.getByText("₹2,87,028")).toBeInTheDocument(); // payables
+    expect(screen.getByText("₹3,17,70,377")).toBeInTheDocument(); // net
+    expect(screen.getByText("₹11,38,221")).toBeInTheDocument(); // tax due next
     expect(screen.getByText("GSTR-1 · 11 Sep 2026")).toBeInTheDocument();
     expect(screen.getByText("> horizon")).toBeInTheDocument(); // runway tile from the latest run
     expect(screen.getByText("13w horizon · P50")).toBeInTheDocument();

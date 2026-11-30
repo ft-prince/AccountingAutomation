@@ -16,6 +16,12 @@ describe("formatINR", () => {
     expect(formatINR("0.1")).toBe("₹0.10");
     expect(formatINR("12345678901234.99")).toBe("₹1,23,45,67,89,01,234.99");
   });
+  test("whole rupees rounds half-up and drops paise", () => {
+    expect(formatINR("12792026.00", { paise: false })).toBe("₹1,27,92,026");
+    expect(formatINR("1234.50", { paise: false })).toBe("₹1,235");
+    expect(formatINR("1234.49", { paise: false })).toBe("₹1,234");
+    expect(formatINR("-1234.50", { paise: false })).toBe("-₹1,235");
+  });
 });
 
 describe("abbreviateINR", () => {

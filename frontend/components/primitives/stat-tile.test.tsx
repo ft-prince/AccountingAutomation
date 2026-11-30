@@ -24,8 +24,10 @@ describe("StatTile delta chip", () => {
     expect(screen.getByText("vs last month")).toBeInTheDocument();
   });
 
-  test("headline number is serif-italic display type", () => {
-    render(<StatTile label="Cash" value="₹9,99,999.00" />);
-    expect(screen.getByText("₹9,99,999.00")).toHaveClass("font-display", "italic");
+  test("headline number is upright sans, never serif-italic", () => {
+    render(<StatTile label="Cash" value="₹9,99,999" />);
+    const value = screen.getByText("₹9,99,999");
+    expect(value).toHaveClass("font-sans", "font-semibold");
+    expect(value).not.toHaveClass("font-display", "italic");
   });
 });
