@@ -110,7 +110,7 @@ def invoice_items(inv: Invoice) -> list[Item]:
     ]
 
 
-def _pos(inv: Invoice, profile: GSTINProfile) -> str:
+def pos_for(inv: Invoice, profile: GSTINProfile) -> str:
     return inv.place_of_supply_state_code or inv.party.state_code or profile.state_code
 
 
@@ -263,14 +263,14 @@ def build_gstr1(org: Any, period: str) -> dict[str, Any]:
             b2b[str(inv.party.gstin)].append(
                 {
                     **common,
-                    "pos": _pos(inv, profile),
+                    "pos": pos_for(inv, profile),
                     "rchrg": _rchrg(inv),
                     "inv_typ": _inv_typ(inv),
                     "itms": _b2b_items(items),
                 }
             )
         elif section == "b2cl":
-            b2cl[_pos(inv, profile)].append({**common, "itms": _b2cl_items(items)})
+            b2cl[pos_for(inv, profile)].append({**common, "itms": _b2cl_items(items)})
         elif section == "exp":
             exp_typ = "WPAY" if inv.igst > ZERO else "WOPAY"
             exp[exp_typ].append(
@@ -278,7 +278,7 @@ def build_gstr1(org: Any, period: str) -> dict[str, Any]:
             )
         else:
             sply_ty = "INTER" if inv.supply_type == SupplyKind.INTER else "INTRA"
-            pos = _pos(inv, profile)
+            pos = pos_for(inv, profile)
             for it in items:
                 key = (sply_ty, pos, it.rate)
                 row = b2cs.get(key) or {
