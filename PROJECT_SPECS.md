@@ -80,6 +80,12 @@ alphanumeric with / and -, unique per FY; date; recipient name/address/GSTIN (B2
 place of supply; HSN/SAC; description; qty + unit; taxable value; rate and amount
 per head; reverse-charge flag; signature/DSC. Missing → validation_status=invalid,
 naming the field.
+Exception (Nov 2026, pending CA sign-off): an inward bill with NO supplier GSTIN
+(unregistered vendor — fuel, food, petty receipts) is an expense, not an ITC
+claim. Missing Rule 46 fields become warnings, itc_eligible=false with a stored
+reason. Rate, tax-head and arithmetic errors still block. GSTR-1 export runs a
+pre-filing check first (IGST on intra-state, CGST/SGST on inter-state/export/SEZ,
+supply type vs place of supply) and refuses on any error.
 
 ### 3.5 E-invoicing
 Mandatory for AATO > ₹5 crore (any FY since 2017-18), B2B + exports. Carries IRN +
