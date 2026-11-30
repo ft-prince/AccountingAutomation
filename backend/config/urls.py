@@ -15,6 +15,7 @@ urlpatterns = [
     path("api/", include("apps.payments.urls")),
     path("api/", include("apps.forecasting.urls")),
     path("api/", include("apps.mail.urls")),
+    path("api/", include("apps.ledger.urls")),  # before reporting: see apps/ledger/urls.py
     path("api/", include("apps.reporting.urls")),
     path("api/", include("apps.reconciliation.urls")),
     path("api/", include("apps.gst.urls")),
