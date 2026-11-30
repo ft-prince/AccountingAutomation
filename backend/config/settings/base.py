@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "apps.reporting",
     "apps.mail",
     "apps.forecasting",
+    "apps.practice",
 ]
 
 MIDDLEWARE = [

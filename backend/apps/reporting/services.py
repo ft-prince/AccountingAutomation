@@ -281,14 +281,20 @@ def parties(org: Any, period: Period, limit: int = 10) -> dict[str, Any]:
 BUCKETS = (("0-30", 0, 30), ("31-60", 31, 60), ("61-90", 61, 90), ("90+", 91, None))
 
 
-def _aging(org: Any, direction: str, as_of: date) -> dict[str, Any]:
-    open_q = (
-        _confirmed(org)
-        .filter(direction=direction)
+OUTSTANDING = ExpressionWrapper(F("total") - F("amount_paid"), output_field=MONEY)
+
+
+def open_invoices(qs: Any) -> Any:
+    """Confirmed invoices with money still owed — the AR/AP aging population (§7.2, §16.3)."""
+    return (
+        qs.filter(status=InvoiceStatus.CONFIRMED)
         .exclude(payment_status__in=[PaymentStatus.PAID, PaymentStatus.WRITTEN_OFF])
         .filter(total__gt=F("amount_paid"))
     )
-    outstanding = ExpressionWrapper(F("total") - F("amount_paid"), output_field=MONEY)
+
+
+def _aging(org: Any, direction: str, as_of: date) -> dict[str, Any]:
+    open_q = open_invoices(Invoice.objects.for_org(org)).filter(direction=direction)
     anchor = Coalesce("due_date", "invoice_date")
     # Postgres: date - date = integer days, so bucketing happens in SQL.
     age = Func(
@@ -309,7 +315,7 @@ def _aging(org: Any, direction: str, as_of: date) -> dict[str, Any]:
             ],
             default=Value("0-30"),
         ),
-        outstanding=outstanding,
+        outstanding=OUTSTANDING,
     )
     per_party = (
         rows.values(pid=F("party"), name=F("party__legal_name"), b=F("bucket"))
@@ -396,6 +402,27 @@ def dso_dpo(org: Any, period: Period, as_of: date | None = None) -> dict[str, An
     }
 
 
+def return_due_dates(period_month: str) -> tuple[date, date]:
+    """(GSTR-1, GSTR-3B) due dates for "YYYY-MM" (§3.8).
+    ponytail: monthly filer, state group 1 — QRMP is not modelled yet."""
+    y, m = period_month.split("-")
+    rp = f"{m}{y}"
+    return due_date_gstr1(rp, False), due_date_gstr3b(rp, False, 1)
+
+
+def next_return_due(today: date) -> dict[str, str]:
+    """Earliest GSTR-1/3B due on or after `today`, for last month's or this month's return."""
+    this_month = today.replace(day=1)
+    last_month = (this_month - timedelta(days=1)).replace(day=1)
+    candidates = []
+    for month in (last_month, this_month):
+        pm = month.strftime("%Y-%m")
+        gstr1, gstr3b = return_due_dates(pm)
+        candidates += [(gstr1, "GSTR-1", pm), (gstr3b, "GSTR-3B", pm)]
+    due, name, pm = min(c for c in candidates if c[0] >= today)
+    return {"return": name, "period": pm, "due": due.isoformat()}
+
+
 def tax_liability(org: Any, period: Period, today: date | None = None) -> dict[str, Any]:
     """Per return period: output tax, eligible/blocked ITC, RCM, net payable, due dates."""
     today = today or date.today()
@@ -452,6 +479,7 @@ def tax_liability(org: Any, period: Period, today: date | None = None) -> dict[s
     for r in rows:
         y, m = r["period_month"].split("-")
         rp = f"{m}{y}"
+        gstr1_due, gstr3b_due = return_due_dates(r["period_month"])
         # §3.6: RCM is paid in cash (3.1(d)) and claimed back (4(A)(3)): net 0, shown.
         net = r["output_tax"] - r["eligible_itc"]
         first = date(int(y), int(m), 1)
@@ -464,8 +492,8 @@ def tax_liability(org: Any, period: Period, today: date | None = None) -> dict[s
             "rcm": str(r["rcm"]),
             "net_payable": str(net),
             "invoices": r["n"],
-            "gstr1_due": due_date_gstr1(rp, False).isoformat(),
-            "gstr3b_due": due_date_gstr3b(rp, False, 1).isoformat(),
+            "gstr1_due": gstr1_due.isoformat(),
+            "gstr3b_due": gstr3b_due.isoformat(),
             "itc_deadline": itc_deadline(fy_for_date(first)).isoformat(),
         }
         out.append(row)
