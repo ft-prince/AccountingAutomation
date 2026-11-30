@@ -35,6 +35,9 @@ FORBIDDEN = [
     ("post", f"/api/documents/{ANY}/reextract/"),
     ("post", "/api/practice/action-items/"),
     ("post", "/api/practice/clients"),
+    ("get", "/api/ledger/accounts/"),
+    ("get", "/api/ledger/journal/"),
+    ("post", "/api/ledger/opening-balances"),
 ]
 
 
@@ -53,6 +56,10 @@ def test_client_is_forbidden(portal_client, method: str, url: str) -> None:  # t
         "/api/documents/",
         "/api/practice/action-items/",
         "/api/practice/clients",
+        "/api/reports/pnl-statement",
+        "/api/reports/balance-sheet",
+        "/api/reports/cash-flow",
+        "/api/reports/ratios",
     ],
 )
 def test_client_may_read(portal_client, url: str) -> None:  # type: ignore[no-untyped-def]

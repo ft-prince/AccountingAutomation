@@ -36,6 +36,7 @@ from apps.invoices.models import (
     ValidationIssue,
     ValidationStatus,
 )
+from apps.ledger.services.posting import sync_invoice
 from apps.parties.models import ExpenseCategory, Party, PartyKind
 from apps.parties.services import register_merge_handler
 
@@ -473,6 +474,8 @@ def ingest_extraction(run: ExtractionRun, *, client: Any = None) -> Invoice:
             )
             for i in issues
         )
+        if invoice.status == InvoiceStatus.CONFIRMED:
+            sync_invoice(invoice)  # §15.4 G1/G2: auto-confirm posts like a human confirm
         record(
             org,
             actor=None,
@@ -703,6 +706,7 @@ def apply_edit(
         invoice.fy = fy_for_date(invoice.invoice_date)
         invoice.period_month = invoice.invoice_date.strftime("%Y-%m")
         invoice.save()
+        sync_invoice(invoice)  # §15.4 G7: an edited confirmed invoice is reversed and re-posted
         record(
             invoice.org,
             actor=actor,
@@ -741,6 +745,7 @@ def set_status(
                 "updated_at",
             ]
         )
+        sync_invoice(invoice)  # §15.4: confirm posts; reject/duplicate after confirm reverses
         record(
             invoice.org,
             actor=actor,

@@ -7,7 +7,7 @@ const hrefs = (me: Parameters<typeof visibleNav>[1]) => visibleNav(APP_NAV, me).
 
 describe("visibleNav (§16.1)", () => {
   test("client sees only Dashboard, Upload, Reports, Actions — even with several orgs", () => {
-    expect(hrefs({ role: "client", orgs: [org("client"), org("accountant")] })).toEqual(["/dashboard", "/upload", "/reports", "/actions"]);
+    expect(hrefs({ role: "client", orgs: [org("client"), org("accountant")] })).toEqual(["/dashboard", "/upload", "/reports", "/reports/statements", "/actions"]);
   });
 
   test("Practice shows for any owner/accountant membership", () => {

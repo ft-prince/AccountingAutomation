@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { ICON_SIZE, ICON_STROKE } from "@/lib/constants";
 import type { Me } from "@/lib/auth";
 import { visibleNav } from "@/lib/roles";
-import { APP_NAV } from "@/lib/routes";
+import { APP_NAV, activeNavHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { NAV_ICONS } from "./nav-icons";
 
@@ -15,12 +15,12 @@ interface NavLinksProps {
 }
 
 export function NavLinks({ me, labelClassName }: NavLinksProps) {
-  const pathname = usePathname();
+  const activeHref = activeNavHref(usePathname());
   return (
     <nav aria-label="Primary" className="flex flex-col gap-0.5">
       {visibleNav(APP_NAV, me).map((route) => {
         const Icon = NAV_ICONS[route.href];
-        const isActive = pathname === route.href || pathname.startsWith(`${route.href}/`);
+        const isActive = route.href === activeHref;
         return (
           <Link
             key={route.href}

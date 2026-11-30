@@ -1061,6 +1061,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/accounts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Chart of accounts with all-time balances; per-account statement with running balance. */
+        get: operations["ledger_accounts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/accounts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Chart of accounts with all-time balances; per-account statement with running balance. */
+        get: operations["ledger_accounts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/accounts/{id}/statement/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Chart of accounts with all-time balances; per-account statement with running balance. */
+        get: operations["ledger_accounts_statement_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/journal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every queryset goes through TenantManager.for_org. Cross-org ids are 404, never 403. */
+        get: operations["ledger_journal_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/journal/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every queryset goes through TenantManager.for_org. Cross-org ids are 404, never 403. */
+        get: operations["ledger_journal_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/opening-balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description §15.4 G6. Owner/accountant only (OrgScopedViewSet write roles). */
+        post: operations["ledger_opening_balances_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/trial-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description §15.5 / §15.6. No model of its own: actions only, routed explicitly in urls.py. */
+        get: operations["ledger_trial_balance_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mail/connect/{provider}": {
         parameters: {
             query?: never;
@@ -2161,6 +2280,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/balance-sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description §15.5 / §15.6. No model of its own: actions only, routed explicitly in urls.py. */
+        get: operations["reports_balance_sheet_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/cash-flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description §15.5 / §15.6. No model of its own: actions only, routed explicitly in urls.py. */
+        get: operations["reports_cash_flow_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/pnl-statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description §15.5 / §15.6. No model of its own: actions only, routed explicitly in urls.py. */
+        get: operations["reports_pnl_statement_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/ratios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description §15.5 / §15.6. No model of its own: actions only, routed explicitly in urls.py. */
+        get: operations["reports_ratios_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/schedules/": {
         parameters: {
             query?: never;
@@ -2247,6 +2434,37 @@ export interface components {
          * @enum {string}
          */
         AatoSourceEnum: "manual" | "inferred";
+        Account: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            readonly name: string;
+            readonly group: components["schemas"]["GroupEnum"];
+            readonly nature: components["schemas"]["NatureEnum"];
+            readonly cashflow_class: components["schemas"]["CashflowClassEnum"];
+            /** Format: uuid */
+            readonly party: string | null;
+            /** Format: uuid */
+            readonly category: string | null;
+            /** Format: uuid */
+            readonly bank_account: string | null;
+            readonly is_system: boolean;
+            /**
+             * Format: decimal
+             * @description Σ debit − Σ credit, all dates
+             */
+            readonly balance: string;
+        };
+        AccountStatement: {
+            account: components["schemas"]["StatementAccount"];
+            /** Format: decimal */
+            opening_balance: string;
+            lines: components["schemas"]["StatementEntryLine"][];
+            totals: components["schemas"]["DebitCredit"];
+            /** Format: decimal */
+            closing_balance: string;
+            meta: components["schemas"]["Meta"];
+        };
         /**
          * @description * `current` - Current
          *     * `savings` - Savings
@@ -2343,6 +2561,14 @@ export interface components {
         BatchSourceEnum: "json" | "xlsx";
         /** @enum {unknown} */
         BlankEnum: "";
+        /**
+         * @description * `operating` - operating
+         *     * `investing` - investing
+         *     * `financing` - financing
+         *     * `cash` - cash
+         * @enum {string}
+         */
+        CashflowClassEnum: "operating" | "investing" | "financing" | "cash";
         Category: {
             /** Format: uuid */
             readonly id: string;
@@ -2381,6 +2607,18 @@ export interface components {
             } | null;
             open_action_items: number;
             overdue_action_items: number;
+        };
+        DateRange: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        DebitCredit: {
+            /** Format: decimal */
+            debit: string;
+            /** Format: decimal */
+            credit: string;
         };
         /**
          * @description * `inward` - Inward
@@ -2612,6 +2850,23 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        /**
+         * @description * `share_capital` - Share capital
+         *     * `other_equity` - Other equity
+         *     * `borrowings` - Borrowings
+         *     * `trade_payables` - Trade payables
+         *     * `other_current_liabilities` - Other current liabilities
+         *     * `property_plant_equipment` - Property, plant and equipment
+         *     * `trade_receivables` - Trade receivables
+         *     * `other_current_assets` - Other current assets
+         *     * `cash_and_equivalents` - Cash and cash equivalents
+         *     * `revenue_from_operations` - Revenue from operations
+         *     * `other_income` - Other income
+         *     * `direct_expenses` - Direct expenses
+         *     * `other_expenses` - Other expenses
+         * @enum {string}
+         */
+        GroupEnum: "share_capital" | "other_equity" | "borrowings" | "trade_payables" | "other_current_liabilities" | "property_plant_equipment" | "trade_receivables" | "other_current_assets" | "cash_and_equivalents" | "revenue_from_operations" | "other_income" | "direct_expenses" | "other_expenses";
         Gstr1Precheck: {
             period: string;
             invoice_count: number;
@@ -2816,6 +3071,35 @@ export interface components {
             resolved_at?: string | null;
             note?: string;
         };
+        JournalEntry: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date */
+            readonly date: string;
+            readonly narration: string;
+            readonly source_type: components["schemas"]["SourceTypeEnum"];
+            readonly source_id: string;
+            /** @description post | reversal */
+            readonly kind: string;
+            readonly revision: number;
+            /** Format: uuid */
+            readonly reversal_of: string | null;
+            readonly lines: components["schemas"]["JournalLine"][];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        JournalLine: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly account: string;
+            readonly account_code: string;
+            readonly account_name: string;
+            /** Format: decimal */
+            readonly debit: string;
+            /** Format: decimal */
+            readonly credit: string;
+        };
         /**
          * @description * `info` - Info
          *     * `warning` - Warning
@@ -3000,6 +3284,14 @@ export interface components {
          * @enum {string}
          */
         MessageDirectionEnum: "inbound" | "outbound";
+        /** @description §7.1: FY, period, basis, confirmed invoice count, pending count. */
+        Meta: {
+            fy: string;
+            period: components["schemas"]["DateRange"];
+            basis: string;
+            invoice_count: number;
+            pending_count: number;
+        };
         /**
          * @description * `neft` - Neft
          *     * `upi` - Upi
@@ -3010,6 +3302,15 @@ export interface components {
          * @enum {string}
          */
         MethodEnum: "neft" | "upi" | "cheque" | "card" | "cash" | "other";
+        /**
+         * @description * `asset` - asset
+         *     * `liability` - liability
+         *     * `equity` - equity
+         *     * `income` - income
+         *     * `expense` - expense
+         * @enum {string}
+         */
+        NatureEnum: "asset" | "liability" | "equity" | "income" | "expense";
         Notification: {
             /** Format: uuid */
             readonly id: string;
@@ -3033,6 +3334,16 @@ export interface components {
         Ok: {
             ok: boolean;
         };
+        OpeningBalanceResult: {
+            entry: components["schemas"]["JournalEntry"] | null;
+            changed: boolean;
+        };
+        OpeningBalanceUpload: {
+            /** @description Financial year, e.g. "2026-27" */
+            fy: string;
+            /** Format: uri */
+            file: string;
+        };
         PaginatedAPIKeyList: {
             /**
              * Format: uri
@@ -3045,6 +3356,19 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["APIKey"][];
+        };
+        PaginatedAccountList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["Account"][];
         };
         PaginatedActionItemList: {
             /**
@@ -3201,6 +3525,19 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["InvoiceList"][];
+        };
+        PaginatedJournalEntryList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["JournalEntry"][];
         };
         PaginatedMailboxList: {
             /**
@@ -3760,6 +4097,22 @@ export interface components {
          * @enum {string}
          */
         ProviderEnum: "gmail" | "microsoft";
+        Ratio: {
+            key: string;
+            label: string;
+            /** @description Decimal string; null = undefined */
+            value: string | null;
+            unit: components["schemas"]["UnitEnum"];
+            formula: string;
+        };
+        Ratios: {
+            /** Format: date */
+            as_of: string;
+            ratios: components["schemas"]["Ratio"][];
+            dso_days: string | null;
+            dpo_days: string | null;
+            meta: components["schemas"]["Meta"];
+        };
         Record: {
             /** Format: uuid */
             readonly id: string;
@@ -3893,6 +4246,71 @@ export interface components {
             readonly source: string;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        /**
+         * @description * `invoice` - Invoice
+         *     * `payment` - Payment
+         *     * `opening` - Opening
+         * @enum {string}
+         */
+        SourceTypeEnum: "invoice" | "payment" | "opening";
+        /** @description P&L, balance sheet and cash flow share this shape: one amount per column. */
+        Statement: {
+            columns: components["schemas"]["StatementColumn"][];
+            sections: components["schemas"]["StatementSection"][];
+            totals: components["schemas"]["StatementLine"][];
+            meta: components["schemas"]["Meta"];
+        };
+        StatementAccount: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            group: string;
+            nature: string;
+        };
+        StatementColumn: {
+            key: string;
+            label: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        StatementEntryLine: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            entry_id: string;
+            /** Format: date */
+            date: string;
+            narration: string;
+            source_type: string;
+            source_id: string;
+            kind: string;
+            /** Format: decimal */
+            debit: string;
+            /** Format: decimal */
+            credit: string;
+            /**
+             * Format: decimal
+             * @description Running balance, + debit / − credit
+             */
+            balance: string;
+        };
+        StatementLine: {
+            key: string;
+            label: string;
+            /** Format: uuid */
+            account_id: string | null;
+            code: string;
+            amounts: string[];
+        };
+        StatementSection: {
+            key: string;
+            label: string;
+            rows: components["schemas"]["StatementLine"][];
+            total: string[];
         };
         /**
          * @description * `pending` - Pending
@@ -4039,6 +4457,31 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        TrialBalance: {
+            /** Format: date */
+            as_of: string;
+            rows: components["schemas"]["TrialBalanceRow"][];
+            totals: components["schemas"]["DebitCredit"];
+            meta: components["schemas"]["Meta"];
+        };
+        TrialBalanceRow: {
+            /** Format: uuid */
+            account_id: string;
+            code: string;
+            name: string;
+            group: string;
+            /** Format: decimal */
+            debit: string;
+            /** Format: decimal */
+            credit: string;
+        };
+        /**
+         * @description * `x` - x
+         *     * `pct` - pct
+         *     * `inr` - inr
+         * @enum {string}
+         */
+        UnitEnum: "x" | "pct" | "inr";
         User: {
             /** Format: uuid */
             readonly id: string;
@@ -6085,6 +6528,182 @@ export interface operations {
             };
         };
     };
+    ledger_accounts_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Filter by §15.2 group */
+                group?: string;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description Name or code contains */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAccountList"];
+                };
+            };
+        };
+    };
+    ledger_accounts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this account. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+        };
+    };
+    ledger_accounts_statement_retrieve: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM-DD; default FY start */
+                from?: string;
+                /** @description YYYY-MM-DD; default today */
+                to?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this account. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountStatement"];
+                };
+            };
+        };
+    };
+    ledger_journal_list: {
+        parameters: {
+            query?: {
+                /** @description Entries touching this account id */
+                account?: string;
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description YYYY-MM-DD; default FY start */
+                from?: string;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                source_id?: string;
+                source_type?: "invoice" | "opening" | "payment";
+                /** @description YYYY-MM-DD; default today */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedJournalEntryList"];
+                };
+            };
+        };
+    };
+    ledger_journal_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this journal entry. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntry"];
+                };
+            };
+        };
+    };
+    ledger_opening_balances_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["OpeningBalanceUpload"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningBalanceResult"];
+                };
+            };
+        };
+    };
+    ledger_trial_balance_retrieve: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM-DD; default today */
+                as_of?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialBalance"];
+                };
+            };
+        };
+    };
     mail_connect_create: {
         parameters: {
             query?: never;
@@ -8049,6 +8668,100 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    reports_balance_sheet_retrieve: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM-DD; default today */
+                as_of?: string;
+                /** @description FY label; month-end columns (wins) */
+                fy?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Statement"];
+                };
+            };
+        };
+    };
+    reports_cash_flow_retrieve: {
+        parameters: {
+            query?: {
+                /** @description FY label "2026-27"; monthly columns + total */
+                fy?: string;
+                /** @description YYYY-MM; a single month (overrides fy) */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Statement"];
+                };
+            };
+        };
+    };
+    reports_pnl_statement_retrieve: {
+        parameters: {
+            query?: {
+                /** @description FY label "2026-27"; monthly columns + total */
+                fy?: string;
+                /** @description YYYY-MM; a single month (overrides fy) */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Statement"];
+                };
+            };
+        };
+    };
+    reports_ratios_retrieve: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM-DD; default today */
+                as_of?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ratios"];
+                };
             };
         };
     };

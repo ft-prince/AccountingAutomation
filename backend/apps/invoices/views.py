@@ -22,6 +22,7 @@ from apps.invoices.serializers import (
     IssueSerializer,
     ReasonSerializer,
 )
+from apps.ledger.domain.posting import PostingError
 
 CONFIRM_ROLES = (Role.OWNER, Role.ACCOUNTANT)
 
@@ -103,7 +104,10 @@ class InvoiceViewSet(OrgScopedViewSet):
         ser.is_valid(raise_exception=True)
         data = dict(ser.validated_data)
         lines = data.pop("lines", None)
-        services.apply_edit(invoice, data, lines, actor=request.user)
+        try:
+            services.apply_edit(invoice, data, lines, actor=request.user)
+        except PostingError as exc:  # §15.4 G8
+            raise ValidationError(f"Cannot post to the ledger: {exc}") from exc
         return Response(InvoiceDetailSerializer(self.get_queryset().get(pk=invoice.pk)).data)
 
     def _confirm(self, invoice: Invoice, request: Request, force: bool) -> None:
@@ -119,9 +123,15 @@ class InvoiceViewSet(OrgScopedViewSet):
             raise ValidationError(
                 "Duplicates cannot be confirmed; reject or re-point duplicate_of."
             )
-        services.set_status(
-            invoice, InvoiceStatus.CONFIRMED, actor=request.user, reason="forced" if errors else ""
-        )
+        try:
+            services.set_status(
+                invoice,
+                InvoiceStatus.CONFIRMED,
+                actor=request.user,
+                reason="forced" if errors else "",
+            )
+        except PostingError as exc:  # §15.4 G8: an unbalanced posting refuses the confirm
+            raise ValidationError(f"Cannot post to the ledger: {exc}") from exc
 
     @action(detail=True, methods=["post"], permission_classes=[require_role(*CONFIRM_ROLES)])
     def confirm(self, request: Request, pk: str) -> Response:

@@ -7,7 +7,7 @@ type Role = string | null | undefined;
 const CONFIRMING_ROLES: readonly string[] = ["owner", "accountant"];
 const COMPLETING_ROLES: readonly string[] = ["owner", "client"];
 const COMMENTING_ROLES: readonly string[] = ["owner", "accountant", "reviewer", "client"];
-const CLIENT_NAV: readonly string[] = ["/dashboard", "/upload", "/reports", "/actions"];
+const CLIENT_NAV: readonly string[] = ["/dashboard", "/upload", "/reports", "/reports/statements", "/actions"];
 const PRACTICE_HREF = "/practice";
 const PRACTICE_MIN_ORGS = 2;
 
@@ -48,7 +48,7 @@ export function canRunPractice(me: Memberships): boolean {
   return me.orgs.some((org) => hasRole(CONFIRMING_ROLES, org.role));
 }
 
-/** §11 nav: client → Dashboard, Upload, Reports, Actions only; Practice for ≥ 2 orgs or any CA membership. */
+/** §11 nav: client → Dashboard, Upload, Reports, Statements, Actions only; Practice for ≥ 2 orgs or any CA membership. */
 export function visibleNav(nav: readonly NavRoute[], me: (Memberships & { role: Role }) | undefined): NavRoute[] {
   if (!me) return [];
   if (isClient(me.role)) return nav.filter((route) => CLIENT_NAV.includes(route.href));
