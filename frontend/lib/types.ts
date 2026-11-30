@@ -64,3 +64,15 @@ export type ReconRecord = Schemas["Record"];
 export type ReconMatch = Schemas["Match"];
 export type MatchType = Schemas["MatchTypeEnum"];
 export type ImsAction = Schemas["ImsActionEnum"];
+
+// ---- General ledger (§15) ----------------------------------------------------------------------
+export type LedgerAccount = Schemas["Account"];
+export type LedgerGroup = Schemas["GroupEnum"];
+export type AccountStatement = Schemas["AccountStatement"];
+export type JournalEntry = Schemas["JournalEntry"];
+export type TrialBalance = Schemas["TrialBalance"];
+export type FinancialStatement = Schemas["Statement"];
+export type StatementLine = Schemas["StatementLine"];
+export type Ratios = Schemas["Ratios"];
+export type Ratio = Schemas["Ratio"];
+export type OpeningBalanceResult = Schemas["OpeningBalanceResult"];

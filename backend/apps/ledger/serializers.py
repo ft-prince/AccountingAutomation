@@ -71,6 +71,8 @@ class JournalLineSerializer(serializers.ModelSerializer):
 
 class JournalEntrySerializer(serializers.ModelSerializer):
     lines = JournalLineSerializer(many=True, read_only=True)
+    # plain string: a choice field here would rename the Party KindEnum in the generated types
+    kind = serializers.CharField(read_only=True, help_text="post | reversal")
 
     class Meta:
         model = JournalEntry
