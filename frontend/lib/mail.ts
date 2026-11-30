@@ -127,8 +127,8 @@ export function useDraftAction(id: string) {
   });
 }
 
-export function useReviewQueue() {
-  return useQuery({ queryKey: [MAIL_KEY, "review-queue"], queryFn: () => api<ReviewQueueItem[]>("/api/mail/review-queue"), staleTime: THREADS_STALE_MS });
+export function useReviewQueue(enabled = true) {
+  return useQuery({ queryKey: [MAIL_KEY, "review-queue"], queryFn: () => api<ReviewQueueItem[]>("/api/mail/review-queue"), staleTime: THREADS_STALE_MS, enabled });
 }
 
 export function useMailMetrics() {

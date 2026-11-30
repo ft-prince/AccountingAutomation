@@ -51,7 +51,7 @@ export function Sidebar({ me, mode, onToggle }: SidebarProps) {
       )}
 
       <div className="flex-1 overflow-y-auto px-2 py-2">
-        <NavLinks labelClassName={labelClassName} />
+        <NavLinks me={me} labelClassName={labelClassName} />
       </div>
 
       <div className="flex flex-col gap-1 border-t border-border p-2">

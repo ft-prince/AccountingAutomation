@@ -1072,8 +1072,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description `path(..., ViewSet.as_view({...}))` routes never receive the @action initkwargs, so a
-         *     declared permission_classes would silently vanish there. Apply them on every route.
+         * @description The browser lands here from the provider's consent screen, so the answer is a
+         *     redirect back to Settings → Mail, not JSON.
          */
         get: operations["mail_connect_callback_retrieve"];
         put?: never;
@@ -1364,8 +1364,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description `path(..., ViewSet.as_view({...}))` routes never receive the @action initkwargs, so a
-         *     declared permission_classes would silently vanish there. Apply them on every route.
+         * @description The browser lands here from the provider's consent screen, so the answer is a
+         *     redirect back to Settings → Mail, not JSON.
          */
         get: operations["mail_mailboxes_connect_callback_retrieve"];
         put?: never;
@@ -1882,6 +1882,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/action-items/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description §16.2. Create/edit: owner, accountant (default write_roles). Never deleted. */
+        get: operations["practice_action_items_list"];
+        put?: never;
+        /** @description §16.2. Create/edit: owner, accountant (default write_roles). Never deleted. */
+        post: operations["practice_action_items_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/action-items/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description §16.2. Create/edit: owner, accountant (default write_roles). Never deleted. */
+        get: operations["practice_action_items_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description §16.2. Create/edit: owner, accountant (default write_roles). Never deleted. */
+        patch: operations["practice_action_items_partial_update"];
+        trace?: never;
+    };
+    "/api/practice/action-items/{id}/comments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description §16.2. Create/edit: owner, accountant (default write_roles). Never deleted. */
+        get: operations["practice_action_items_comments_list"];
+        put?: never;
+        /** @description §16.2. Create/edit: owner, accountant (default write_roles). Never deleted. */
+        post: operations["practice_action_items_comments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/action-items/{id}/complete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description §16.2. Create/edit: owner, accountant (default write_roles). Never deleted. */
+        post: operations["practice_action_items_complete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description §16.3 GET|POST /api/practice/clients — scoped by the caller's memberships, not one org. */
+        get: operations["practice_clients_list"];
+        put?: never;
+        /** @description §16.3 GET|POST /api/practice/clients — scoped by the caller's memberships, not one org. */
+        post: operations["practice_clients_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reconciliation/": {
         parameters: {
             query?: never;
@@ -2141,6 +2230,47 @@ export interface components {
          * @enum {string}
          */
         AatoSourceEnum: "manual" | "inferred";
+        ActionItem: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            body?: string;
+            kind: components["schemas"]["ActionItemKindEnum"];
+            readonly status: components["schemas"]["ActionItemStatusEnum"];
+            /** Format: date */
+            due_date?: string | null;
+            readonly is_overdue: boolean;
+            /** Format: email */
+            readonly created_by_email: string | null;
+            /** Format: email */
+            readonly completed_by_email: string | null;
+            /** Format: date-time */
+            readonly completed_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ActionItemComment: {
+            /** Format: uuid */
+            readonly id: string;
+            body: string;
+            /** Format: email */
+            readonly author_email: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `suggestion` - Suggestion
+         *     * `task` - Task
+         *     * `document_request` - Document Request
+         * @enum {string}
+         */
+        ActionItemKindEnum: "suggestion" | "task" | "document_request";
+        /**
+         * @description * `open` - Open
+         *     * `done` - Done
+         * @enum {string}
+         */
+        ActionItemStatusEnum: "open" | "done";
         Allocation: {
             /** Format: uuid */
             readonly id: string;
@@ -2199,6 +2329,31 @@ export interface components {
             readonly is_system: boolean;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        ClientOrgCreate: {
+            name: string;
+            legal_name?: string;
+            pan?: string;
+            gstin?: string;
+            client_email?: string;
+        };
+        /** @description §16.3 practice dashboard row; built by services.client_rows. */
+        ClientRow: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            role: string;
+            gstins: string[];
+            invoices_awaiting_review: number;
+            /** Format: decimal */
+            receivables: string;
+            /** Format: decimal */
+            payables: string;
+            next_gst_due: {
+                [key: string]: string;
+            } | null;
+            open_action_items: number;
+            overdue_action_items: number;
         };
         /**
          * @description * `inward` - Inward
@@ -2629,13 +2784,6 @@ export interface components {
             note?: string;
         };
         /**
-         * @description * `vendor` - Vendor
-         *     * `customer` - Customer
-         *     * `both` - Both
-         * @enum {string}
-         */
-        KindEnum: "vendor" | "customer" | "both";
-        /**
          * @description * `info` - Info
          *     * `warning` - Warning
          *     * `danger` - Danger
@@ -2864,6 +3012,19 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["APIKey"][];
+        };
+        PaginatedActionItemList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["ActionItem"][];
         };
         PaginatedBankAccountList: {
             /**
@@ -3193,7 +3354,7 @@ export interface components {
         Party: {
             /** Format: uuid */
             readonly id: string;
-            kind?: components["schemas"]["KindEnum"];
+            kind?: components["schemas"]["PartyKindEnum"];
             legal_name: string;
             display_name?: string;
             gstin?: string | null;
@@ -3216,6 +3377,32 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+        };
+        /**
+         * @description * `vendor` - Vendor
+         *     * `customer` - Customer
+         *     * `both` - Both
+         * @enum {string}
+         */
+        PartyKindEnum: "vendor" | "customer" | "both";
+        PatchedActionItem: {
+            /** Format: uuid */
+            readonly id?: string;
+            title?: string;
+            body?: string;
+            kind?: components["schemas"]["ActionItemKindEnum"];
+            readonly status?: components["schemas"]["ActionItemStatusEnum"];
+            /** Format: date */
+            due_date?: string | null;
+            readonly is_overdue?: boolean;
+            /** Format: email */
+            readonly created_by_email?: string | null;
+            /** Format: email */
+            readonly completed_by_email?: string | null;
+            /** Format: date-time */
+            readonly completed_at?: string | null;
+            /** Format: date-time */
+            readonly created_at?: string;
         };
         PatchedBankAccount: {
             /** Format: uuid */
@@ -3381,7 +3568,7 @@ export interface components {
         PatchedParty: {
             /** Format: uuid */
             readonly id?: string;
-            kind?: components["schemas"]["KindEnum"];
+            kind?: components["schemas"]["PartyKindEnum"];
             legal_name?: string;
             display_name?: string;
             gstin?: string | null;
@@ -3630,9 +3817,10 @@ export interface components {
          *     * `accountant` - Accountant
          *     * `reviewer` - Reviewer
          *     * `viewer` - Viewer
+         *     * `client` - Client
          * @enum {string}
          */
-        RoleEnum: "owner" | "accountant" | "reviewer" | "viewer";
+        RoleEnum: "owner" | "accountant" | "reviewer" | "viewer" | "client";
         Scenario: {
             /** Format: uuid */
             readonly id: string;
@@ -7245,6 +7433,237 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
+    practice_action_items_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedActionItemList"];
+                };
+            };
+        };
+    };
+    practice_action_items_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionItem"];
+                "application/x-www-form-urlencoded": components["schemas"]["ActionItem"];
+                "multipart/form-data": components["schemas"]["ActionItem"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionItem"];
+                };
+            };
+        };
+    };
+    practice_action_items_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this action item. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionItem"];
+                };
+            };
+        };
+    };
+    practice_action_items_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this action item. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedActionItem"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedActionItem"];
+                "multipart/form-data": components["schemas"]["PatchedActionItem"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionItem"];
+                };
+            };
+        };
+    };
+    practice_action_items_comments_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this action item. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionItemComment"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionItemComment"];
+                };
+            };
+        };
+    };
+    practice_action_items_comments_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this action item. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionItemComment"];
+                "application/x-www-form-urlencoded": components["schemas"]["ActionItemComment"];
+                "multipart/form-data": components["schemas"]["ActionItemComment"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionItemComment"][];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionItemComment"];
+                };
+            };
+        };
+    };
+    practice_action_items_complete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this action item. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionItem"];
+                };
+            };
+        };
+    };
+    practice_clients_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientRow"][];
+                };
+            };
+        };
+    };
+    practice_clients_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientOrgCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClientOrgCreate"];
+                "multipart/form-data": components["schemas"]["ClientOrgCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientRow"];
                 };
             };
         };

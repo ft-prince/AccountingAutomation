@@ -7,6 +7,7 @@ export interface NavRoute {
 }
 
 export const APP_NAV: readonly NavRoute[] = [
+  { href: "/practice", label: "Practice" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/upload", label: "Upload" },
   { href: "/review", label: "Review" },
@@ -16,6 +17,7 @@ export const APP_NAV: readonly NavRoute[] = [
   { href: "/parties", label: "Parties" },
   { href: "/inbox", label: "Inbox" },
   { href: "/reports", label: "Reports" },
+  { href: "/actions", label: "Actions" },
   { href: "/forecast", label: "Forecast" },
   { href: "/reconciliation", label: "Reconciliation" },
   { href: "/settings", label: "Settings" },

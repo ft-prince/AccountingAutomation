@@ -36,6 +36,8 @@ const TONES: Record<string, StatusTone> = {
   ignored: "muted",
   unmatched: "warning",
   revoked: "muted",
+  open: "info",
+  done: "success",
 };
 
 const TONE_CLASS: Record<StatusTone, string> = {
