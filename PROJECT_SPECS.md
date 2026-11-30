@@ -23,7 +23,8 @@ Users: finance/ops staff and founders at an industrial-AI company handling
 50–5,000 invoices a month across one or more GSTINs, with a shared client inbox.
 
 Out of scope v1: filing to GSTN directly, payroll, TDS returns, inventory,
-multi-currency, e-way bills, full double-entry GL (we produce Tally/Zoho exports).
+multi-currency, e-way bills. (A double-entry general ledger was out of scope;
+the owner approved it in Nov 2026 — see §15. Tally/Zoho exports remain.)
 
 ## 2. Stack
 
@@ -476,6 +477,14 @@ Payments       GET|POST /api/payments  POST /api/payments/{id}/allocate
 Reports        GET /api/reports/{summary|pnl|categories|parties|ar-aging|
                ap-aging|dso-dpo|tax-liability|itc-at-risk|customer-profit|
                cash-position}   GET|POST /api/reports/schedules
+               GET /api/reports/pnl-statement?fy=&month=
+               GET /api/reports/balance-sheet?as_of= | ?fy=
+               GET /api/reports/cash-flow?fy=&month=   GET /api/reports/ratios?as_of=
+Ledger (§15)   GET /api/ledger/accounts?group=&q=   GET /api/ledger/accounts/{id}/
+               GET /api/ledger/accounts/{id}/statement/?from=&to=
+               GET /api/ledger/journal/?source_type=&from=&to=
+               GET /api/ledger/trial-balance?as_of=
+               POST /api/ledger/opening-balances (multipart: fy, file)
 Mail           POST /api/mail/connect/{gmail|microsoft}  (OAuth start/callback)
                GET /api/mail/mailboxes   POST /api/mail/mailboxes/{id}/revoke
                POST /api/mail/mailboxes/{id}/grant-send-scope
@@ -515,6 +524,9 @@ errors as RFC 7807.
 /inbox/[thread] inbound left, party card + draft right, guardrail flags,
                 approve / edit / regenerate / reject — THE core email screen
 /reports        every §7.2 report with period picker and export
+/reports/ledgers  /reports/ledgers/[id]   account list → statement (§15)
+/reports/statements  trial balance · P&L (monthly) · balance sheet (monthly) ·
+                cash flow · ratios (§15)
 /forecast       band chart, runway, drivers table, scenarios panel, backtest
                 score badge, recurring-pattern confirmations, anomalies
 /reconciliation three-column 2B vs books
@@ -575,3 +587,165 @@ Platform  Tenant isolation test; docker compose up from a clean clone gives a
 17 Forecasting engine + backtests + risk/anomalies (API)
 18 Forecast UI + dashboard forecast tile + narrative
 19 Document organisation, scheduled reports, deploy, backups
+20 General ledger (§15): chart + posting + backfill + opening balances (API),
+   then financial statements + ratios (API), then ledger/statement UI
+
+## 15. General ledger  (PENDING CA SIGN-OFF — not for statutory filing)
+
+Approved by the owner Nov 2026: "all ledgers created automatically for customers
+and expenses", automated P&L, balance sheet and cash flow (monthly), key
+ratios. Defaults chosen with the owner: Schedule III-style grouping; opening
+balances imported by CSV; inventory still out of scope. Every rule below is a
+software rule awaiting a CA's review; open questions are listed in §15.9.
+
+### 15.1 Basis
+Accrual. The GL is DERIVED: posted only from confirmed invoices (§7.1),
+payments, and the opening-balance import. No free-form manual journals in v1.
+Money NUMERIC(14,2), Decimal end to end, strings at the API.
+
+### 15.2 Groups (Schedule III-style) — a data table, not if-statements
+group                      nature     current  cash-flow class
+property_plant_equipment   asset      no       investing
+trade_receivables          asset      yes      operating
+other_current_assets       asset      yes      operating   (input GST)
+cash_and_equivalents       asset      yes      cash
+borrowings                 liability  no       financing
+trade_payables             liability  yes      operating
+other_current_liabilities  liability  yes      operating   (output GST)
+share_capital              equity     —        financing
+other_equity               equity     —        financing
+revenue_from_operations    income     —        operating
+other_income               income     —        operating
+direct_expenses            expense    —        operating
+other_expenses             expense    —        operating
+Each Account stores group, nature and cashflow_class, copied from this table
+when the account is created.
+
+### 15.3 Seeded chart (per org, on org creation; idempotent)
+1100 Fixed Assets (property_plant_equipment) · 1200 Sundry Debtors
+(trade_receivables) · 1300/1301/1302/1303 Input CGST/SGST/IGST/Cess
+(other_current_assets) · 1400 Cash · 1410 Bank — Unassigned
+(cash_and_equivalents) · 2100 Loans (borrowings) · 2200 Sundry Creditors
+(trade_payables) · 2300/2301/2302/2303 Output CGST/SGST/IGST/Cess
+(other_current_liabilities) · 3100 Capital (share_capital) · 3200 Retained
+Earnings · 3300 Opening Balance Difference (other_equity) · 4100 Sales
+(revenue_from_operations) · 4200 Other Income (other_income) · 5200 Round Off
+· 5900 Uncategorised Expenses (other_expenses).
+Automatic ledgers — get-or-create the first time they are posted to:
+- one receivable ledger per customer party (trade_receivables) and one payable
+  ledger per vendor party (trade_payables); a party of kind "both" can have
+  both;
+- one ledger per expense category, named by its tally_ledger_name (else its
+  name), in direct_expenses when the category is one of §7.2's COGS
+  categories (Hardware & Equipment, Freight & Logistics, Salaries &
+  Contractors), else other_expenses;
+- one ledger per BankAccount (cash_and_equivalents).
+
+### 15.4 Posting rules  (each event → one balanced journal entry)
+G1 Outward invoice, on confirm, dated invoice_date:
+   Dr customer receivable   total (− tax heads if is_reverse_charge)
+   Cr Sales                 Σ line taxable_value
+   Cr Output CGST/SGST/IGST/Cess   Σ line heads (none if is_reverse_charge —
+                            the recipient pays, §3.6)
+   round_off > 0 → Cr Round Off; round_off < 0 → Dr Round Off.
+G2 Inward invoice, on confirm, dated invoice_date. Per line, ITC is claimable
+   iff invoice.itc_eligible AND (line has no category OR its category is
+   itc_eligible) (§3.7):
+   Dr category ledger       line taxable (+ the line's heads when NOT
+                            claimable — blocked ITC is capitalised into the
+                            expense)
+   Dr Input CGST/SGST/IGST/Cess   the line's heads when claimable
+   Cr vendor payable        total (− tax heads if is_reverse_charge)
+   RCM (§3.6): additionally Cr Output CGST/SGST/IGST/Cess with the heads
+   (3.1(d) liability); the input side follows the claimable rule above
+   (4(A)(3)). Lines without a category post to 5900 Uncategorised Expenses.
+   round_off > 0 → Dr Round Off; round_off < 0 → Cr Round Off.
+G3 Payment received, dated payment.date: Dr cash ledger, Cr customer
+   receivable (Sundry Debtors when the payment has no party).
+G4 Payment made: Dr vendor payable (Sundry Creditors when no party), Cr cash
+   ledger. Cash ledger = the matched BankTransaction's bank ledger; else Cash
+   when method = cash; else 1410 Bank — Unassigned.
+G5 Allocations post nothing: the invoice and the payment already sit on the
+   same party ledger; an allocation only matches items within it.
+G6 Opening balances: CSV (account = code or exact name, debit, credit) per FY.
+   Only asset / liability / equity accounts. Σ debit must equal Σ credit, else
+   400 naming the difference. Posted dated the day BEFORE the FY start, so
+   they are the balances "as at" 1 April and not movements of the FY.
+   Re-importing for the same FY reverses the previous import and posts anew.
+   BankAccount.opening_balance is NOT posted (the CSV is the one source).
+G7 Immutability. A posted entry is never edited or deleted. When the source
+   changes (confirmed → rejected / duplicate / back to review, an edit of a
+   confirmed invoice, an edit of a payment) the active entry is REVERSED — a
+   new entry swapping Dr/Cr, dated the same day as the entry it reverses, so
+   each period stays correct — and, if the source still qualifies, a fresh
+   entry is posted. Posting is idempotent: identical lines → no new entry.
+   Uniqueness: (org, source_type, source_id, kind post|reversal, revision).
+G8 Every entry balances (Σ Dr = Σ Cr; each line exactly one side > 0 — DB
+   CHECK). An unbalanced computed entry is refused, and the confirm with it.
+
+### 15.5 Statements
+All aggregation in the DB. §7.1 meta on every response: FY, period,
+basis = accrual, confirmed invoice count, pending count.
+Trial balance as of D: Σ Dr and Σ Cr per account for entries dated ≤ D.
+P&L for a period (monthly columns for a FY plus a total, or one month): income
+  and expense account movements in the period. Gross profit = revenue from
+  operations − direct expenses. Net profit = total income − total expenses.
+Balance sheet as of D (or as of each month-end of a FY): balances of asset,
+  liability and equity accounts at D by group, plus "Surplus in P&L" under
+  other_equity = Σ (income − expense) of every entry dated ≤ D (no closing
+  entries are posted; the surplus carries across FYs). Party ledgers are shown
+  in their group whatever their sign.
+Cash flow (indirect) for a period: opening cash = cash_and_equivalents balance
+  the day before the period; net profit; then for every non-cash balance-sheet
+  group its period movement (−Δ of its debit balance) in that group's
+  cash-flow class; closing cash = opening + net change.
+Invariants (tested): the trial balance balances; assets = liabilities +
+  equity; FY net profit = movement in Surplus in P&L over the FY; cash-flow
+  closing cash = balance-sheet cash_and_equivalents at the period end.
+
+### 15.6 Ratios as of D  (P&L figures are FY-to-date: FY start .. D)
+current ratio      = current assets / current liabilities
+quick ratio        = current ratio (no inventory in v1 — §1)
+working capital    = current assets − current liabilities
+debt-equity        = borrowings / equity (equity includes Surplus in P&L)
+gross margin %     = gross profit / revenue from operations × 100
+net margin %       = net profit / revenue from operations × 100
+return on equity % = net profit FYTD / average(equity at FY start, equity at
+                     D) × 100 — NOT annualised
+DSO / DPO          = §7.2 dso-dpo (invoice-based, trailing 90 days)
+A ratio whose denominator is ≤ 0 is null, never a number. Ratios 2 dp,
+percentages 1 dp, ROUND_HALF_UP.
+
+### 15.7 Data model
+Account       org, code (uq per org), name, group, nature, cashflow_class,
+              party (FK null), category (FK null), bank_account (FK null),
+              is_system
+JournalEntry  org, date, narration, source_type (invoice|payment|opening),
+              source_id, kind (post|reversal), revision, reversal_of (FK null)
+              — append-only
+JournalLine   entry, account, debit, credit — CHECK exactly one side > 0;
+              append-only
+
+### 15.8 Backfill
+`manage.py backfill_ledger [--org ID]` seeds the chart, posts every confirmed
+invoice and every payment, and reverses entries whose source no longer
+qualifies. Idempotent; a source that cannot post is reported, not skipped
+silently.
+
+### 15.9 Open questions for the CA  (until answered, the rule above stands)
+Q1 RCM inward: the invoice total stored per §3.9 includes the tax heads; G2
+   credits the vendor with total − tax. A payment allocated up to
+   invoice.total would leave the vendor ledger with a debit of the tax.
+Q2 Outward invoices flagged reverse-charge: G1 posts no output tax.
+Q3 Blocked ITC is capitalised into the expense line (G2), not a separate
+   "GST not claimable" ledger. The GSTR-3B export uses invoice.itc_eligible
+   only; the GL also honours category.itc_eligible, so they can differ.
+Q4 Capital purchases (e.g. Hardware & Equipment) are expensed; nothing posts
+   to Fixed Assets except opening balances. No depreciation in v1.
+Q5 Round Off is an indirect expense (a credit balance reads as income).
+Q6 Reversals are dated the original entry's date (no period lock in v1).
+Q7 Payments without a matched bank transaction sit in "Bank — Unassigned";
+   bank rows never matched to a payment (charges, interest) are not posted.
+Q8 Parties merged after posting keep their history on the old party ledger.
+Q9 Retained Earnings moves only through opening balances; no year-end
+   closing entry is posted.
