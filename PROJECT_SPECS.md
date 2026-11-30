@@ -464,10 +464,12 @@ Colours (Tailwind extended palette, light theme):
   ink-muted  #666A75   secondary text (site greys darkened to pass WCAG AA)
   semantic   success #2F7D4F · warning #B7791F · danger #B23A2E · info #2C5F8A
              (used ONLY for status, never decoration)
-Dark theme (data-theme="dark"): background #0C0C23 (renataiot.com hero navy),
-surface #15153A, border #2A2A55, text #F5F7F9, muted #A6A9AE, accent lightened
-to #8E80F5 (indigo is 2.4:1 on navy), semantics lightened one step. Every
-screen is verified in both. Light is the default (as renataiot.com); dark only via the sidebar toggle, never from the OS setting. Print is always light.
+Dark theme (data-theme="dark"): neutral graphite — background #0E0F12, surface
+#16181D, popover #1D2026, border #272B33, text #E8EAEE, muted #9BA1AB; accent
+text #8F8AF4, filled buttons #5A52E6 with white text; semantics success #5BB884
+· warning #D9A84E · danger #E57A6E · info #6AA6DC (all ≥ 4.5:1). Native
+controls follow via color-scheme. Print is always light. Every
+screen is verified in both. Light is the default (as renataiot.com); dark only via the sidebar toggle, never from the OS setting.
 
 Type: 'Open Sans' 400/500/600/700/800 everywhere, as on renataiot.com. No serif,
 no italics (owner feedback, Nov 2026). Heading emphasis = the accent colour on

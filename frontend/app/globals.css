@@ -31,24 +31,38 @@
   --radius: 12px;
 }
 
-/* §9 — dark theme (renataiot.com hero navy), accent + semantics lightened one step */
+/* §9 — dark theme: neutral graphite (not tinted navy), elevation by lightness, indigo kept for
+   action and emphasis only. Pairs checked ≥ 4.5:1 on background, surface and popover. */
 [data-theme="dark"] {
-  --background: #0c0c23;
-  --surface: #15153a;
-  --border: #2a2a55;
-  --foreground: #f5f7f9;
-  --muted: #a6a9ae;
-  --accent-rgb: 142 128 245; /* #8E80F5 */
-  --primary-foreground: #0c0c23;
-  --success: #4a9d6a;
-  --warning: #d29a3a;
-  --danger: #d25a4c;
-  --info: #4a80ac;
+  color-scheme: dark; /* native selects, date inputs, scrollbars follow the theme */
+  --background: #0e0f12;
+  --surface: #16181d;
+  --border: #272b33;
+  --foreground: #e8eaee;
+  --muted: #9ba1ab;
+  --accent-rgb: 143 138 244; /* #8F8AF4 — accent text, links, active nav */
+  --popover: #1d2026; /* menus sit one step above cards */
+  --primary: #5a52e6; /* filled buttons: white text 5.5:1 */
+  --primary-foreground: #ffffff;
+  --destructive-foreground: #ffffff;
+  --success: #5bb884;
+  --warning: #d9a84e;
+  --danger: #e57a6e;
+  --info: #6aa6dc;
 }
 
 @layer base {
   * {
     @apply border-border;
+  }
+  :root {
+    color-scheme: light;
+  }
+  ::selection {
+    background: rgb(var(--accent-rgb) / 0.25);
+  }
+  html {
+    scrollbar-color: var(--border) transparent;
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;

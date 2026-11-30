@@ -47,7 +47,7 @@ export function DashboardView({ today }: { today?: string }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Cashflow," emphasis="forecast" description={`${period.label} · ${DASHBOARD_BASIS} basis`} actions={<PeriodPicker onChange={setPeriod} defaultPreset="fy_to_date" today={today} />} />
+      <PageHeader title="Business" emphasis="overview" description={`${period.label} · ${DASHBOARD_BASIS} basis`} actions={<PeriodPicker onChange={setPeriod} defaultPreset="fy_to_date" today={today} />} />
 
       {isCa && <ConnectionsPanel />}
 

@@ -15,16 +15,18 @@ export const LIGHT_TOKENS = {
 } as const;
 
 export const DARK_TOKENS = {
-  background: "#0C0C23", // renataiot.com hero navy
-  surface: "#15153A",
-  border: "#2A2A55",
-  text: "#F5F7F9",
-  muted: "#A6A9AE",
-  accent: "#8E80F5", // indigo lightened one step: #4632DA is 2.4:1 on navy, this is 5.7:1
-  success: "#4A9D6A",
-  warning: "#D29A3A",
-  danger: "#D25A4C",
-  info: "#4A80AC",
+  background: "#0E0F12", // graphite, neutral — no navy/purple tint
+  surface: "#16181D", // cards, sidebar
+  popover: "#1D2026", // menus, dialogs: one step above surface
+  border: "#272B33",
+  text: "#E8EAEE",
+  muted: "#9BA1AB",
+  accent: "#8F8AF4", // indigo text/links/active state (6.0:1 on surface)
+  "accent-fill": "#5A52E6", // filled buttons, white text 5.5:1
+  success: "#5BB884",
+  warning: "#D9A84E",
+  danger: "#E57A6E",
+  info: "#6AA6DC",
 } as const;
 
 /** Invoice paper (§9): always white, black ink, grey rules — the GST tax-invoice look, whatever the app theme. */
