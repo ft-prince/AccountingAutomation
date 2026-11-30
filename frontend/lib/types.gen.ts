@@ -504,6 +504,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exports/gstr1/precheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET /api/exports/gstr1/precheck?period=MMYYYY — §3.2 heads vs place of supply. */
+        get: operations["exports_gstr1_precheck_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/forecast/anomalies": {
         parameters: {
             query?: never;
@@ -1072,8 +1089,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description `path(..., ViewSet.as_view({...}))` routes never receive the @action initkwargs, so a
-         *     declared permission_classes would silently vanish there. Apply them on every route.
+         * @description The browser lands here from the provider's consent screen, so the answer is a
+         *     redirect back to Settings → Mail, not JSON.
          */
         get: operations["mail_connect_callback_retrieve"];
         put?: never;
@@ -1364,8 +1381,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description `path(..., ViewSet.as_view({...}))` routes never receive the @action initkwargs, so a
-         *     declared permission_classes would silently vanish there. Apply them on every route.
+         * @description The browser lands here from the provider's consent screen, so the answer is a
+         *     redirect back to Settings → Mail, not JSON.
          */
         get: operations["mail_mailboxes_connect_callback_retrieve"];
         put?: never;
@@ -2429,6 +2446,12 @@ export interface components {
             valid_to?: string | null;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        Gstr1Precheck: {
+            period: string;
+            invoice_count: number;
+            errors: components["schemas"]["PrecheckIssue"][];
+            warnings: components["schemas"]["PrecheckIssue"][];
         };
         Import: {
             /** Format: uuid */
@@ -3516,6 +3539,14 @@ export interface components {
          * @enum {string}
          */
         PaymentStatusEnum: "unpaid" | "partial" | "paid" | "overdue" | "written_off";
+        PrecheckIssue: {
+            /** Format: uuid */
+            invoice_id: string;
+            invoice_number: string;
+            party: string;
+            code: string;
+            message: string;
+        };
         /**
          * @description * `low` - Low
          *     * `normal` - Normal
@@ -4758,6 +4789,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    exports_gstr1_precheck_retrieve: {
+        parameters: {
+            query: {
+                /** @description MMYYYY */
+                period: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gstr1Precheck"];
+                };
             };
         };
     };
