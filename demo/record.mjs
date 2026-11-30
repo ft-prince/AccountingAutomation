@@ -399,10 +399,15 @@ const MODULES = [
           await card(page, "", "One workspace for <em>every client</em>.", "A CA runs all client books from one login. Clients upload, see their numbers and act on suggestions.", 4400);
           await caption(page, "Practice", "Every client at a glance: invoices awaiting review, receivables, payables, next GST due, open actions.", 4000);
           await click(page, page.getByRole("button", { name: "Add client" }).first(), 1000);
-          await type(page, page.getByLabel("Name", { exact: true }), "Sharma Auto Components");
-          await type(page, page.getByLabel("Legal name"), "Sharma Auto Components Pvt Ltd");
+          await type(page, page.locator("#client-name"), "Sharma Auto Components");
+          await type(page, page.locator("#client-legal-name"), "Sharma Auto Components Pvt Ltd");
           await caption(page, "Practice", "Add a client with its GSTIN and invite the client's own user — they get the client role.", 3200);
-          await click(page, page.getByRole("dialog").getByRole("button", { name: "Add client" }), 2000);
+          // Retakes must not pile up duplicate demo clients: submit only the first time.
+          const row = page.locator("main").getByText("Sharma Auto Components", { exact: true });
+          const exists = (await row.count()) > 0;
+          await click(page, page.getByRole("dialog").getByRole("button", { name: exists ? "Cancel" : "Add client" }), 2000);
+          await pointAt(page, row.first());
+          await caption(page, "Practice", "The new client is in the grid — click it to open their books.", 3200);
         },
       },
       {
@@ -413,7 +418,11 @@ const MODULES = [
           await click(page, page.getByRole("button", { name: "New action" }), 900);
           await type(page, page.getByLabel("Title"), "Upload November HDFC statement");
           await type(page, page.getByLabel("Details"), "Needed to close November books and file GSTR-3B.");
-          await click(page, page.getByRole("button", { name: "Create" }), 1800);
+          // Retakes: create only if no open item with this title is already on screen.
+          const item = page.locator("main").getByText("Upload November HDFC statement", { exact: true });
+          const hasItem = (await item.count()) > 0;
+          await click(page, page.getByRole("button", { name: hasItem ? "Cancel" : "Create" }), 1800);
+          await pointAt(page, item.first());
           await caption(page, "Action items", "The client sees it on their dashboard, comments, and marks it done.", 3400);
         },
       },

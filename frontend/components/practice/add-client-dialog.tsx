@@ -41,7 +41,7 @@ export function AddClientDialog({ open, onOpenChange }: AddClientDialogProps) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add client</DialogTitle>
-          <DialogDescription>You join as accountant. Invite the client by email to let them upload and see their reports.</DialogDescription>
+          <DialogDescription>You join as owner, so you can invite their team and manage settings. Invite the client by email to let them upload and see their reports.</DialogDescription>
         </DialogHeader>
         <form
           id="add-client"
