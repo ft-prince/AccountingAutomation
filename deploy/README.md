@@ -11,7 +11,7 @@ Vizitor, as its own docker project in `~/finance`. The server's shared Caddy ter
 | beat       | Celery schedules (reports, backups)   | internal                           |
 | postgres   | database                              | internal                           |
 | redis      | Celery broker                         | internal                           |
-| minio      | invoice files (S3)                    | 127.0.0.1:9300 → finance-files.nexren.ai |
+| s3         | invoice files (SeaweedFS, S3 API)     | 127.0.0.1:9300 → finance-files.nexren.ai |
 
 ## 1. DNS (Cloudflare)
 Two A records to the server IP (same as meet/crm), **DNS only (grey cloud)**:

@@ -26,10 +26,10 @@ x-backend: &backend
     REDIS_URL: redis://redis:6379/0
     CELERY_BROKER_URL: redis://redis:6379/0
     CELERY_RESULT_BACKEND: redis://redis:6379/1
-    S3_ENDPOINT_URL: http://minio:9000
+    S3_ENDPOINT_URL: http://s3:9000
     S3_PUBLIC_ENDPOINT_URL: https://finance-files.nexren.ai
     S3_ACCESS_KEY: finance
-    S3_SECRET_KEY: ${MINIO_PASSWORD}
+    S3_SECRET_KEY: ${S3_PASSWORD}
     S3_BUCKET: nexren
     ALLOWED_HOSTS: finance.nexren.ai,backend,localhost
     CSRF_TRUSTED_ORIGINS: https://finance.nexren.ai
@@ -38,7 +38,7 @@ x-backend: &backend
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
-    minio: { condition: service_healthy }
+    s3: { condition: service_healthy }
 
 services:
   postgres:
@@ -68,21 +68,26 @@ services:
       timeout: 3s
       retries: 20
 
-  minio:
-    image: minio/minio:latest
+  s3:
+    # SeaweedFS S3 gateway: MinIO images now need a registry login (Docker Hub and quay.io).
+    # The access policy is written from .env at start, so no secret lives in this file.
+    image: chrislusf/seaweedfs:latest
     restart: unless-stopped
-    command: server /data
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        printf '{"identities":[{"name":"finance","credentials":[{"accessKey":"finance","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$$S3_PASSWORD" > /tmp/s3.json
+        && exec weed server -dir=/data -s3 -s3.port=9000 -s3.config=/tmp/s3.json -master.volumeSizeLimitMB=1024 -volume.max=0
     environment:
-      MINIO_ROOT_USER: finance
-      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
-    volumes: [miniodata:/data]
+      S3_PASSWORD: ${S3_PASSWORD}
+    volumes: [s3data:/data]
     ports: ["127.0.0.1:9300:9000"] # proxied by Caddy as finance-files.nexren.ai
-    mem_limit: 256m
+    mem_limit: 384m
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status"]
       interval: 5s
       timeout: 3s
-      retries: 20
+      retries: 30
 
   backend:
     <<: *backend
@@ -126,4 +131,4 @@ services:
 volumes:
   pgdata:
   redisdata:
-  miniodata:
+  s3data:
