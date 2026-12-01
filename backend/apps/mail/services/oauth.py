@@ -30,11 +30,18 @@ def _redirect_uri(provider: str) -> str:
     return f"{base}/api/mail/connect/{provider}/callback"
 
 
+def _not_set_up(label: str, env_var: str) -> str:
+    return (
+        f"{label} connection is not set up on this server yet. "
+        f"Ask your administrator to add {env_var}."
+    )
+
+
 def _configured(provider: str) -> None:
     if provider == Provider.GMAIL and not settings.GOOGLE_OAUTH_CLIENT_ID:
-        raise OAuthError("GOOGLE_OAUTH_CLIENT_ID is not configured")
+        raise OAuthError(_not_set_up("Gmail", "GOOGLE_OAUTH_CLIENT_ID"))
     if provider == Provider.MICROSOFT and not settings.MICROSOFT_OAUTH_CLIENT_ID:
-        raise OAuthError("MICROSOFT_OAUTH_CLIENT_ID is not configured")
+        raise OAuthError(_not_set_up("Outlook", "MICROSOFT_OAUTH_CLIENT_ID"))
 
 
 def read_scopes(provider: str) -> list[str]:
