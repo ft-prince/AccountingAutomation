@@ -1,7 +1,8 @@
 import { Download, ExternalLink } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { PageHeader } from "@/components/primitives/page-header";
-import { ALL_SAMPLES, DEMO_LOGIN, MODULES, SAMPLE_DIR, type GuideModule } from "@/lib/guide";
+import { ALL_SAMPLES, DEMO_LOGIN, MODULES, SAMPLE_DIR, SCREEN_DIR, type GuideModule } from "@/lib/guide";
 import { ICON_STROKE } from "@/lib/constants";
 
 const CARD = "rounded-card border border-border bg-surface p-5";
@@ -68,6 +69,20 @@ function ModuleSection({ module: mod }: { module: GuideModule }) {
             <h3 className="text-sm font-semibold">Try it</h3>
             <OrderedList items={mod.steps} className="mt-3" />
           </div>
+        </div>
+      </div>
+
+      <div className={CARD}>
+        <h3 className="text-sm font-semibold">See it</h3>
+        <div className="mt-3 grid gap-5 lg:grid-cols-2">
+          {mod.screens.map((screen) => (
+            <figure key={screen.file} className="space-y-2">
+              <a href={`${SCREEN_DIR}/${screen.file}`} target="_blank" rel="noopener" className="block overflow-hidden rounded-md border border-border transition-colors hover:border-muted">
+                <Image src={`${SCREEN_DIR}/${screen.file}`} alt={screen.caption} width={1440} height={900} sizes="(min-width: 1024px) 50vw, 100vw" className="h-auto w-full" />
+              </a>
+              <figcaption className="text-sm text-muted">{screen.caption}</figcaption>
+            </figure>
+          ))}
         </div>
       </div>
 

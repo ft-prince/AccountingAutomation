@@ -11,6 +11,13 @@ export interface SampleFile {
   target: string;
 }
 
+/** A screenshot under frontend/public/guide, captured by demo/guide-shots.mjs. */
+export interface GuideScreen {
+  file: string;
+  /** What to look at in the picture — written for the CA or founder, not for developers. */
+  caption: string;
+}
+
 export interface GuideModule {
   id: string;
   title: string;
@@ -24,6 +31,8 @@ export interface GuideModule {
   /** Click-by-click, so the reader can reproduce it. */
   steps: readonly string[];
   samples: readonly SampleFile[];
+  /** Screenshots shown under "See it", in the order the steps reach them. */
+  screens: readonly GuideScreen[];
   /** Anything that will not work without more setup. */
   caveat?: string;
 }
@@ -31,6 +40,8 @@ export interface GuideModule {
 export const DEMO_LOGIN = { email: "demo@nexren.ai", password: "demo1234" } as const;
 
 export const SAMPLE_DIR = "/samples";
+
+export const SCREEN_DIR = "/guide";
 
 export const MODULES: readonly GuideModule[] = [
   {
@@ -52,6 +63,11 @@ export const MODULES: readonly GuideModule[] = [
       "Open Review. Invoices are queued lowest-confidence first.",
       "Press ? to see the shortcuts. Edit a line and watch the totals recompute as you type.",
       "Press Enter to confirm and advance. The server's Decimal result is the one that gets stored.",
+    ],
+    screens: [
+      { file: "upload.jpg", caption: "Upload: drop PDFs, photos or a ZIP of bills. Each file is read into a draft invoice." },
+      { file: "review.jpg", caption: "Review: the draft on the right, low-confidence fields highlighted. Fix anything, then Confirm (Enter)." },
+      { file: "invoices-list.jpg", caption: "Invoices: every confirmed invoice, filterable by party, month, status and cost centre." },
     ],
     samples: [
       {
@@ -89,6 +105,31 @@ export const MODULES: readonly GuideModule[] = [
       "Extraction calls the Anthropic API. Without ANTHROPIC_API_KEY in .env the upload still succeeds and the run is recorded as failed with the reason.",
   },
   {
+    id: "tax-invoice",
+    title: "Tax invoice and letterhead",
+    route: "/invoices",
+    what: "Every sale prints as a GST tax invoice with your logo, letterhead and terms.",
+    how: [
+      "The invoice page shows the document in the standard GST layout: seller block, Bill To / Ship To, place of supply, HSN/SAC, tax per head, total in words.",
+      "IGST appears for inter-state sales and CGST + SGST for intra-state, decided from the place of supply.",
+      "Letterhead details (address, phone, email, website, MSME/Udyam number, terms) are set once in Settings and printed on every sales invoice.",
+      "Print sends only the invoice to the printer, always on white paper — choose Save as PDF to email it.",
+    ],
+    when: "Whenever a customer asks for a copy, or before sending an invoice for payment.",
+    steps: [
+      "Open Settings → Organisation and fill in the Invoice letterhead section once.",
+      "Add billing and shipping addresses to each customer under Parties (edit the party).",
+      "Open Invoices and click any sales invoice.",
+      "Check the document, then press Print and choose Save as PDF.",
+    ],
+    samples: [],
+    screens: [
+      { file: "tax-invoice.jpg", caption: "A sales invoice: logo, seller details, Bill To / Ship To, tax columns, total in words, signature block." },
+      { file: "letterhead-settings.jpg", caption: "Settings → Organisation → Invoice letterhead: filled once, printed on every sale." },
+    ],
+    caveat: "A complete Rule 46 tax invoice also needs a signature or DSC; until that is added, have your CA approve the printout format.",
+  },
+  {
     id: "payments",
     title: "Payments and bank matching",
     route: "/bank",
@@ -107,11 +148,68 @@ export const MODULES: readonly GuideModule[] = [
       "In the match queue, use J and K to move and Enter to accept the top candidate.",
       "Open the linked invoice and see its status has become partial or paid.",
     ],
+    screens: [
+      { file: "bank.jpg", caption: "Bank: import a statement, then Auto-match pairs each bank line with the invoice it pays." },
+      { file: "payments.jpg", caption: "Payments: record a payment by hand and split it across invoices." },
+    ],
     samples: [
       { file: "bank-statement-hdfc.csv", label: "HDFC export", demonstrates: "Separate withdrawal and deposit columns, DD/MM/YY dates, Indian digit grouping in the amounts.", target: "Bank, Import statement" },
       { file: "bank-statement-icici.csv", label: "ICICI export", demonstrates: "The same data in ICICI's column names, including the rupee suffix in the headers.", target: "Bank, Import statement" },
       { file: "bank-statement-sbi.csv", label: "SBI export", demonstrates: "Textual dates such as 01 Sep 2026, and debit and credit columns.", target: "Bank, Import statement" },
       { file: "bank-statement-generic.csv", label: "Generic export", demonstrates: "A single signed amount column, for any bank without a dedicated mapping.", target: "Bank, Import statement" },
+    ],
+  },
+  {
+    id: "ledgers",
+    title: "Ledgers and financial statements",
+    route: "/reports/statements",
+    what: "Books keep themselves: every confirmed invoice and payment posts double-entry, and the monthly P&L, balance sheet and cash flow follow.",
+    how: [
+      "A ledger is opened automatically the first time a customer, vendor, expense category or bank account is used — nobody creates them by hand.",
+      "Confirming an invoice posts it; editing or rejecting reverses the old entry and posts a new one, so history is never overwritten.",
+      "Statements are built from the ledger month by month: Schedule III-style P&L, month-end balance sheet, indirect cash flow and key ratios.",
+      "Every run checks that the balance sheet balances and that closing cash ties to the bank ledgers.",
+    ],
+    when: "Month end, board updates, bank or investor questions, and before the CA's review.",
+    steps: [
+      "Open Ledgers to see every account with its balance; search for a customer or vendor.",
+      "Click a ledger to see every entry with its source invoice or payment and a running balance.",
+      "Open Statements and use the tabs: Trial balance, P&L, Balance sheet, Cash flow, Ratios.",
+      "Pick the financial year at the top right. Opening balances from Tally or your old books are imported once at the bottom of the page (CSV).",
+    ],
+    samples: [],
+    screens: [
+      { file: "ledgers.jpg", caption: "Ledgers: one per customer, vendor, expense category and bank account, created automatically." },
+      { file: "ledger-statement.jpg", caption: "A ledger statement: each entry, its source and the running balance." },
+      { file: "pnl.jpg", caption: "Profit and loss by month, grouped the Schedule III way." },
+      { file: "balance-sheet.jpg", caption: "Month-end balance sheet; the Balanced badge confirms assets = liabilities + equity." },
+      { file: "ratios.jpg", caption: "Key ratios: current ratio, debt-equity, margins, return on equity, working capital." },
+    ],
+    caveat: "Posting rules are marked pending CA sign-off in the spec; review them with your CA before using the statements for filing.",
+  },
+  {
+    id: "cost-centres",
+    title: "Cost centres",
+    route: "/reports",
+    what: "See which project, client job, site or department actually makes money.",
+    how: [
+      "A cost centre is any bucket you want profit for: a project, a client job, a plant or site, a department.",
+      "Each invoice can be tagged to one cost centre. Sales count as revenue; bills count as cost.",
+      "Cost is the taxable value, plus GST when the input credit cannot be claimed — the same rule the ledger uses.",
+      "The report shows revenue, cost, margin and margin % per centre, plus anything still untagged.",
+    ],
+    when: "Pricing a new job, reviewing a project, or answering 'which client is profitable?'.",
+    steps: [
+      "Open Settings → Cost centres and add your projects, sites or departments.",
+      "Open an invoice and pick its cost centre in the Details card — it saves immediately.",
+      "Filter Invoices by cost centre to check what is tagged.",
+      "Open Reports → Cost centres for revenue, cost and margin per centre. Archive a centre when the project ends; its history stays.",
+    ],
+    samples: [],
+    screens: [
+      { file: "cost-centres-settings.jpg", caption: "Settings → Cost centres: add a project, site, department or client job." },
+      { file: "cost-centre-tag.jpg", caption: "On an invoice, choose the cost centre in Details." },
+      { file: "cost-centres-report.jpg", caption: "Reports → Cost centres: revenue, cost, margin and margin % per centre." },
     ],
   },
   {
@@ -130,6 +228,10 @@ export const MODULES: readonly GuideModule[] = [
       "Toggle between accrual and cash. Accrual counts invoices by date; cash counts money that actually moved.",
       "Note the pending badge on every report. That is the work still sitting in Review.",
       "Open Tax liability to see output tax, eligible and blocked input credit, and the next due date.",
+    ],
+    screens: [
+      { file: "reports-summary.jpg", caption: "Reports: revenue, expenses, margin and tax payable for the period, with the pending count." },
+      { file: "tax-liability.jpg", caption: "Tax liability: output GST, eligible and blocked input credit, and what is due next." },
     ],
     samples: [],
   },
@@ -150,7 +252,12 @@ export const MODULES: readonly GuideModule[] = [
       "Open Reconciliation, choose period 08/2026, and import the sample 2B.",
       "Press Run. You should see one exact match, one fuzzy match on the number format, one value mismatch of 500 rupees, and one line missing from your books.",
       "Accept, reject or pend each record.",
+      "Before filing GSTR-1, open Reports, pick the month under GST return month, and read the pre-filing check. If it lists invoices, fix their tax head or place of supply first — the export stays blocked until then.",
       "Download GSTR-1 and GSTR-3B JSON from Reports, Exports.",
+    ],
+    screens: [
+      { file: "gstr1-precheck.jpg", caption: "GSTR-1 pre-filing check: pick the month; the export is blocked while any invoice has the wrong tax head." },
+      { file: "reconciliation.jpg", caption: "GSTR-2B reconciliation: each supplier line is matched, mismatched or missing, with ITC at risk." },
     ],
     samples: [
       {
@@ -162,6 +269,31 @@ export const MODULES: readonly GuideModule[] = [
     ],
     caveat:
       "The JSON follows the published GSTN shapes, but loading a real export into the GSTN offline tool is a check only you can run.",
+  },
+  {
+    id: "practice",
+    title: "CA practice and client portal",
+    route: "/practice",
+    what: "One login for the CA across every client; clients upload, see their numbers and act on the CA's suggestions.",
+    how: [
+      "Each client business is its own organisation. The CA is a member of every client; client staff see only their own business.",
+      "The Practice page lists every client with invoices awaiting review, receivables, payables, next GST due and open actions.",
+      "Client users get the client role: they upload documents and read dashboards, reports and statements, but cannot confirm invoices or change settings.",
+      "Action items are the CA's channel to the client: suggestions, tasks and document requests that the client comments on and marks done.",
+    ],
+    when: "Every day for a CA firm; monthly for a founder reviewing what the CA asked for.",
+    steps: [
+      "Open Practice to see all clients at a glance.",
+      "Click Add client, enter the name, PAN and first GSTIN, and optionally the client's email to invite them.",
+      "Click a client's row to switch into their books.",
+      "Open Actions and click New action to ask the client for a document or suggest a change. The client sees it on their dashboard.",
+    ],
+    samples: [],
+    screens: [
+      { file: "practice.jpg", caption: "Practice: every client with review, receivables, payables, next GST due and open actions." },
+      { file: "actions.jpg", caption: "Actions: suggestions, tasks and document requests between CA and client." },
+    ],
+    caveat: "Invited client users do not get a password email yet; set their password with your administrator until email invites are added.",
   },
   {
     id: "email",
@@ -181,6 +313,9 @@ export const MODULES: readonly GuideModule[] = [
       "Wait for the sync, then open Inbox and pick a thread.",
       "Read the draft, then the flags above it. Click a flag to acknowledge it.",
       "Edit the text if you want, then approve and send. The difference between the draft and what you sent is recorded.",
+    ],
+    screens: [
+      { file: "dashboard.jpg", caption: "The dashboard shows whether a mailbox is connected and how many drafts wait for review." },
     ],
     samples: [],
     caveat:
@@ -205,6 +340,9 @@ export const MODULES: readonly GuideModule[] = [
       "Look at the drivers table for the largest movements in the next thirty days.",
       "Create a scenario, such as delaying a large customer by thirty days, and run it to overlay the result.",
       "Confirm or dismiss the detected recurring expenses to sharpen the outflow side.",
+    ],
+    screens: [
+      { file: "forecast.jpg", caption: "Forecast: the cash line for 13 weeks, runway, and the drivers behind it." },
     ],
     samples: [],
   },

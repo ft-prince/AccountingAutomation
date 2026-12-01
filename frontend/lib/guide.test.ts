@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { ALL_SAMPLES, MODULES, SAMPLE_DIR } from "./guide";
+import { ALL_SAMPLES, MODULES, SAMPLE_DIR, SCREEN_DIR } from "./guide";
 
 const PUBLIC_DIR = join(__dirname, "..", "public");
 
@@ -11,6 +11,16 @@ describe("guide", () => {
     for (const sample of ALL_SAMPLES) {
       const path = join(PUBLIC_DIR, SAMPLE_DIR, sample.file);
       expect(existsSync(path), `missing sample: ${sample.file}`).toBe(true);
+    }
+  });
+
+  test("every module shows at least one screenshot, and every screenshot exists on disk", () => {
+    for (const mod of MODULES) {
+      expect(mod.screens.length, `${mod.id} has no screenshots`).toBeGreaterThan(0);
+      for (const screen of mod.screens) {
+        expect(existsSync(join(PUBLIC_DIR, SCREEN_DIR, screen.file)), `missing screenshot: ${screen.file}`).toBe(true);
+        expect(screen.caption.length).toBeGreaterThan(10);
+      }
     }
   });
 
