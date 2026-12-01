@@ -161,6 +161,13 @@ CLASSIFY_RATE_LIMIT = env("CLASSIFY_RATE_LIMIT", default="2/m")
 # and each thread is classified one at a time under CLASSIFY_RATE_LIMIT.
 MAIL_FIRST_SYNC_DAYS = env.int("MAIL_FIRST_SYNC_DAYS", default=2)
 MAIL_FIRST_SYNC_LIMIT = env.int("MAIL_FIRST_SYNC_LIMIT", default=50)
+# Every later sync stores at most this many messages and saves its place, so a backlog (days of
+# downtime, a mail flood) drains in small batches instead of one run holding it all in memory.
+MAIL_SYNC_BATCH = env.int("MAIL_SYNC_BATCH", default=25)
+# Delay before the next batch when a backlog remains (the 2-minute beat also picks it up).
+MAIL_SYNC_DRAIN_SECONDS = env.int("MAIL_SYNC_DRAIN_SECONDS", default=60)
+# One sync per mailbox at a time; the lock expires on its own if a worker dies mid-sync.
+MAIL_SYNC_LOCK_SECONDS = env.int("MAIL_SYNC_LOCK_SECONDS", default=600)
 # One extraction is ~5-8k tokens; Groq's free tier allows 8k per minute, so one a minute is
 # the honest default there. Raise it on a paid tier or on Anthropic.
 EXTRACTION_RATE_LIMIT = env(

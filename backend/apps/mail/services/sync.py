@@ -5,6 +5,8 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 
@@ -32,6 +34,21 @@ REOPEN_FROM = (ThreadStatus.REPLIED, ThreadStatus.CLOSED)
 class SyncStats:
     created: int
     skipped: int
+    busy: bool = False  # another worker was already syncing this mailbox
+    has_more: bool = False  # the batch cap left a backlog; the next batch is scheduled
+
+
+def sync_lock_key(connection_id: object) -> str:
+    return f"mail-sync-lock:{connection_id}"
+
+
+def classify_pending_key(thread_id: object) -> str:
+    return f"mail-classify-pending:{thread_id}"
+
+
+# A queued classification reads the thread's latest inbound message when it runs, so one queued
+# task per thread is enough; the marker outlives any realistic queue wait but not forever.
+CLASSIFY_PENDING_SECONDS = 6 * 60 * 60
 
 
 def _is_pdf(att: RawAttachment) -> bool:
@@ -121,12 +138,37 @@ def upsert_message(connection: MailboxConnection, raw: RawMessage) -> EmailMessa
             from apps.mail.tasks import classify_thread
 
             thread_id = str(thread.pk)
-            transaction.on_commit(lambda: classify_thread.delay(thread_id))
+
+            def queue_once() -> None:
+                if cache.add(classify_pending_key(thread_id), "1", CLASSIFY_PENDING_SECONDS):
+                    classify_thread.delay(thread_id)
+
+            transaction.on_commit(queue_once)
     return message
 
 
 def sync_connection(connection: MailboxConnection) -> SyncStats:
-    """Fetch new messages since the cursor and store them. Errors are recorded, then re-raised."""
+    """Fetch one batch of new messages and store them. Errors are recorded, then re-raised.
+
+    One sync per mailbox at a time (a Redis lock): the 2-minute beat must not start a second run
+    while a slow one is still working. A batch that leaves a backlog schedules the next one."""
+    lock = sync_lock_key(connection.pk)
+    if not cache.add(lock, "1", int(settings.MAIL_SYNC_LOCK_SECONDS)):
+        return SyncStats(created=0, skipped=0, busy=True)
+    try:
+        stats = _sync_batch(connection)
+    finally:
+        cache.delete(lock)
+    if stats.has_more:
+        from apps.mail.tasks import sync_mailbox
+
+        sync_mailbox.apply_async(
+            args=(str(connection.pk),), countdown=int(settings.MAIL_SYNC_DRAIN_SECONDS)
+        )
+    return stats
+
+
+def _sync_batch(connection: MailboxConnection) -> SyncStats:
     try:
         result = provider_module(connection.provider).fetch_new(connection)
         created = skipped = 0
@@ -148,4 +190,4 @@ def sync_connection(connection: MailboxConnection) -> SyncStats:
         connection.save(update_fields=["status", "last_error", "updated_at"])
         log.exception("mailbox sync failed", extra={"mailbox_id": str(connection.pk)})
         raise
-    return SyncStats(created=created, skipped=skipped)
+    return SyncStats(created=created, skipped=skipped, has_more=result.has_more)

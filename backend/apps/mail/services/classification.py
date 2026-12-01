@@ -2,10 +2,10 @@
 
 from typing import Any
 
-from django.conf import settings
 from pydantic import BaseModel, Field
 from pydantic import ValidationError as PydanticError
 
+from apps.core.llm import configured_model
 from apps.mail.domain.sla import sla_due
 from apps.mail.models import (
     EmailMessage,
@@ -100,7 +100,7 @@ def classify_thread(thread: EmailThread, *, client: Any | None = None) -> EmailT
     thread.sentiment = result.sentiment
     thread.requires_finance_data = result.requires_finance_data
     thread.classification_prompt_version = PROMPT_VERSION
-    thread.classification_model = settings.ANTHROPIC_MODEL
+    thread.classification_model = configured_model()
     if thread.last_inbound_at is not None:
         thread.sla_due_at = sla_due(thread.last_inbound_at, thread.priority)
     if thread.status == ThreadStatus.NEW and result.intent != Intent.NEWSLETTER_OR_SPAM:

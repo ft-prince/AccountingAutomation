@@ -203,8 +203,15 @@ def parse_message(
 # ---------------------------------------------------------------- sync
 
 
-def _history_ids(svc: Any, cursor: str) -> list[str]:
+def _history_batch(svc: Any, cursor: str, limit: int) -> tuple[list[str], str | None]:
+    """New message ids since `cursor`, at most about `limit` of them.
+
+    Cuts only between history entries: Gmail returns history *after* startHistoryId, so the id of
+    the last entry taken is a cursor that resumes exactly where this batch stopped. Returns
+    (ids, resume_cursor); resume_cursor is None when the whole backlog fitted.
+    """
     ids: list[str] = []
+    last_entry = cursor
     token: str | None = None
     while True:
         resp = (
@@ -220,10 +227,13 @@ def _history_ids(svc: Any, cursor: str) -> list[str]:
             .execute()
         )
         for entry in resp.get("history", []):
+            if len(ids) >= limit:
+                return list(dict.fromkeys(ids)), last_entry
             ids.extend(str(m["message"]["id"]) for m in entry.get("messagesAdded", []))
+            last_entry = str(entry.get("id", cursor))
         token = resp.get("nextPageToken")
         if not token:
-            return list(dict.fromkeys(ids))
+            return list(dict.fromkeys(ids)), None
 
 
 def _recent_ids(svc: Any) -> list[str]:
@@ -255,9 +265,10 @@ def fetch_new(connection: Any) -> FetchResult:
     creds = credentials(tokens)
     svc = build("gmail", "v1", credentials=creds, cache_discovery=False)
     ids: list[str]
+    resume: str | None = None  # set when MAIL_SYNC_BATCH cut the backlog short
     if connection.sync_cursor:
         try:
-            ids = _history_ids(svc, connection.sync_cursor)
+            ids, resume = _history_batch(svc, connection.sync_cursor, int(settings.MAIL_SYNC_BATCH))
         except HttpError as exc:  # 404: history expired → full resync
             if exc.resp.status != 404:
                 raise
@@ -285,8 +296,10 @@ def fetch_new(connection: Any) -> FetchResult:
             log.info("gmail message vanished before fetch", extra={"message_id": mid})
             continue
         messages.append(parse_message(msg, fetch_attachment))
-    profile = svc.users().getProfile(userId="me").execute()
     refreshed = tokens_from_credentials(creds) if creds.token != tokens.get("token") else None
+    if resume is not None:
+        return FetchResult(messages=messages, cursor=resume, tokens=refreshed, has_more=True)
+    profile = svc.users().getProfile(userId="me").execute()
     return FetchResult(messages=messages, cursor=str(profile["historyId"]), tokens=refreshed)
 
 

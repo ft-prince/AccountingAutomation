@@ -5,7 +5,6 @@ import html
 from decimal import Decimal
 from typing import Any
 
-from django.conf import settings
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
@@ -13,6 +12,7 @@ from pydantic import BaseModel, Field
 from pydantic import ValidationError as PydanticError
 
 from apps.core.audit import record
+from apps.core.llm import configured_model
 from apps.mail.domain import guardrails
 from apps.mail.models import DraftStatus, EmailDraft, EmailThread, ThreadStatus
 from apps.mail.services import llm
@@ -122,7 +122,7 @@ def generate_draft(
             in_reply_to=inbound,
             version=version,
             prompt_version=PROMPT_VERSION,
-            model_name=settings.ANTHROPIC_MODEL,
+            model_name=configured_model(),
             context_snapshot=snapshot,
             body_text=reply.body_text,
             body_html=text_to_html(reply.body_text),

@@ -164,7 +164,7 @@ def test_tasks_fan_out_and_skip_revoked(org_a, monkeypatch) -> None:  # type: ig
     assert sync_mailbox(str(revoked.pk)) == "skipped:revoked"
     assert sync_mailbox("00000000-0000-0000-0000-000000000000") == "missing"
     monkeypatch.setattr(gmail, "fetch_new", lambda conn: FetchResult(messages=[raw()], cursor="c"))
-    assert sync_mailbox(str(active.pk)) == "created=1 skipped=0"
+    assert sync_mailbox(str(active.pk)) == "created=1 skipped=0 more=False"
 
 
 def test_provider_module_lookup() -> None:

@@ -153,3 +153,36 @@ def test_merge_reassigns_threads(org_a) -> None:  # type: ignore[no-untyped-def]
     assert thread.party == target
     r = party_resolution.resolve_party(org_a.org, sender=source.primary_email or "a@b.c", text="")
     assert r.party is None  # merged parties are never resolved to
+
+
+def test_classification_records_the_model_actually_used(org_a, settings) -> None:  # type: ignore[no-untyped-def]
+    from apps.core.tests.test_llm import FakeHTTP, FakeResponse
+
+    settings.LLM_PROVIDER = "groq"
+    settings.GROQ_API_KEY = "gsk-TEST-SECRET"
+    settings.GROQ_MODEL = "openai/gpt-oss-120b"
+    mailbox = MailboxFactory(org=org_a.org)
+    fx = load(next(p for p in FIXTURES if p.name.startswith("28_")))
+    message = inbound_from_fixture(mailbox, fx)
+    call = {
+        "id": "c1",
+        "type": "function",
+        "function": {"name": "classify_email", "arguments": json.dumps(fx["recorded_reply"])},
+    }
+    body = {
+        "model": "openai/gpt-oss-120b",
+        "choices": [
+            {
+                "index": 0,
+                "message": {"role": "assistant", "content": None, "tool_calls": [call]},
+                "finish_reason": "tool_calls",
+            }
+        ],
+        "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+    }
+
+    thread = classification.classify_thread(
+        message.thread, client=FakeHTTP([FakeResponse(body=body)])
+    )
+
+    assert thread.classification_model == "openai/gpt-oss-120b"

@@ -1,7 +1,8 @@
 """Common provider interface. PROJECT_SPECS §6.3.
 
 Each provider module exposes:
-    fetch_new(connection) -> FetchResult          # new messages since connection.sync_cursor
+    fetch_new(connection) -> FetchResult          # new messages since connection.sync_cursor,
+                                                  # at most MAIL_SYNC_BATCH per call
     profile_email(tokens) -> str                  # mailbox address after OAuth
     revoke(tokens) -> bool                        # best effort; False when unreachable
     _provider_send_<name>(...)                    # ONLY called from services.send_via_provider
@@ -41,6 +42,8 @@ class FetchResult:
     messages: list[RawMessage]
     cursor: str  # historyId (Gmail) / deltaLink (Graph) to persist after a successful sync
     tokens: dict[str, Any] | None = None  # refreshed credentials to re-encrypt, if they changed
+    # True when the batch cap stopped the fetch early; `cursor` then resumes after this batch.
+    has_more: bool = False
 
 
 def provider_module(provider: str) -> ModuleType:

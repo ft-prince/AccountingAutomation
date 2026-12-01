@@ -188,6 +188,10 @@ def fetch_new(connection: Any) -> FetchResult:
             messages.append(parse_message(item, attachments))
         if page.get("@odata.nextLink"):
             url = str(page["@odata.nextLink"])
+            # Later syncs: stop between pages once a batch is full; the nextLink resumes the
+            # same delta round on the next run. (The first sync is capped above instead.)
+            if not first_sync and len(messages) >= int(settings.MAIL_SYNC_BATCH):
+                return FetchResult(messages=messages, cursor=url, tokens=refreshed, has_more=True)
             continue
         return FetchResult(
             messages=messages, cursor=str(page.get("@odata.deltaLink", "")), tokens=refreshed
