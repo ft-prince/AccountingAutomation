@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { canCommentOnActions, canCompleteActions, canManageActions, canRunPractice, visibleNav } from "./roles";
+import { canCommentOnActions, canCompleteActions, canManageActions, canRunPractice, clientCanOpen, visibleNav } from "./roles";
 import { APP_NAV } from "./routes";
 
 const org = (role: string) => ({ id: role, name: role, role });
@@ -47,5 +47,14 @@ describe("action item permissions mirror §16.1", () => {
   test("canRunPractice needs an owner/accountant membership somewhere", () => {
     expect(canRunPractice({ orgs: [org("client")] })).toBe(false);
     expect(canRunPractice({ orgs: [org("client"), org("accountant")] })).toBe(true);
+  });
+});
+
+describe("clientCanOpen (§16.1)", () => {
+  test("the client's own pages and the guide open", () => {
+    for (const path of ["/dashboard", "/upload", "/reports", "/reports/statements", "/actions", "/guide"]) expect(clientCanOpen(path)).toBe(true);
+  });
+  test("CA pages, including ledgers under /reports, do not", () => {
+    for (const path of ["/invoices", "/invoices/abc", "/settings", "/inbox", "/reports/ledgers", "/reports/ledgers/x", "/practice", "/bank"]) expect(clientCanOpen(path)).toBe(false);
   });
 });

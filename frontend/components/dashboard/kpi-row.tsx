@@ -31,7 +31,7 @@ function TileOrSkeleton({ label, value, hint }: { label: string; value: string |
 export function KpiRow({ periodLabel, cash, arAging, apAging, summary, tax, forecast }: KpiRowProps) {
   const nextReturn = tax?.upcoming[0];
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6" aria-label="Key figures">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6" aria-label="Key figures">
       <TileOrSkeleton label="Cash position" value={cash && rupees(cash.total_cash)} hint={cash?.accounts[0] ? `as of ${formatDate(cash.accounts[0].as_of)}` : "no bank account"} />
       <TileOrSkeleton label="Receivables" value={arAging && rupees(arAging.totals.total)} hint={arAging && `${arAging.open_invoices} open · as of ${formatDate(arAging.as_of)}`} />
       <TileOrSkeleton label="Payables" value={apAging && rupees(apAging.totals.total)} hint={apAging && `${apAging.open_invoices} open`} />

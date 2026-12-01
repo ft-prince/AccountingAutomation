@@ -56,4 +56,11 @@ export function visibleNav(nav: readonly NavRoute[], me: (Memberships & { role: 
   return nav.filter((route) => route.href !== PRACTICE_HREF || showPractice);
 }
 
+/** §16.1: pages a client may open — exact paths, so /reports does not let /reports/ledgers through. */
+const CLIENT_PAGES: readonly string[] = [...CLIENT_NAV, "/guide"];
+
+export function clientCanOpen(pathname: string): boolean {
+  return CLIENT_PAGES.includes(pathname.replace(/\/$/, "") || "/");
+}
+
 export const MEMBER_ROLES: readonly MemberRole[] = ["owner", "accountant", "reviewer", "viewer", "client"];

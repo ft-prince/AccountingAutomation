@@ -70,7 +70,7 @@ export function DashboardView({ today }: { today?: string }) {
         </ChartFrame>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ChartFrame title="P&L by month" meta={pnl.data?.meta} periodLabel={period.label} isPending={pnl.isPending} error={pnl.error} isEmpty={pnl.data?.rows.length === 0}>
           {pnl.data && <PnlBars rows={pnl.data.rows} />}
         </ChartFrame>
@@ -79,7 +79,7 @@ export function DashboardView({ today }: { today?: string }) {
         </ChartFrame>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <ChartFrame title="AR aging" meta={arAging.data?.meta} periodLabel={arAging.data ? `as of ${arAging.data.as_of}` : period.label} isPending={arAging.isPending} error={arAging.error} isEmpty={arAging.data?.rows.length === 0}>
           {arAging.data && <AgingStacked rows={arAging.data.rows} />}
         </ChartFrame>

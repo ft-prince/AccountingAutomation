@@ -26,7 +26,7 @@ export function ConnectionsPanel() {
   const unread = open.filter((note) => note.read_at === null);
 
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
       <Card icon={Mail} title="Mailbox" href="/settings?tab=mail" linkLabel="Mail settings">
         {mailboxes.isPending && <p className="text-xs text-muted">Loading…</p>}
         {mailboxes.data?.length === 0 && <p className="text-sm text-muted">No mailbox connected.</p>}
