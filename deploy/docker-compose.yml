@@ -14,10 +14,10 @@
 name: nexren-finance
 
 x-backend: &backend
-  build:
-    context: ../backend
-    dockerfile: Dockerfile.prod
+  # Built once by the backend service; worker and beat reuse the image (parallel builds of one
+  # tag collide).
   image: nexren-finance-backend:latest
+  pull_policy: never
   restart: unless-stopped
   env_file: .env
   environment:
@@ -91,6 +91,10 @@ services:
 
   backend:
     <<: *backend
+    build:
+      context: ../backend
+      dockerfile: Dockerfile.prod
+    pull_policy: build
     command: sh -c "python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 120"
     mem_limit: 512m
     healthcheck:
