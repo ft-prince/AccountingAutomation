@@ -5,6 +5,25 @@ import { reportTablesToCsvRows, tabulateReport } from "./report-rows";
 const meta: ReportMeta = { fy: "2026-27", period: { from: "2026-04-01", to: "2026-09-04" }, basis: "accrual", invoice_count: 10, pending_count: 2 };
 
 describe("tabulateReport", () => {
+  test("cost centres: one row per centre with margin %, a dash when there is no revenue, and a total", () => {
+    const tables = tabulateReport("cost-centres", {
+      rows: [
+        { cost_centre: "c1", name: "Project Tata", kind: "project", revenue: "100000.00", cost: "61800.00", margin: "38200.00", margin_pct: "38.2", invoice_count: 3 },
+        { cost_centre: "c2", name: "Plant A", kind: "site", revenue: "0.00", cost: "20000.00", margin: "-20000.00", margin_pct: null, invoice_count: 1 },
+      ],
+      totals: { revenue: "100000.00", cost: "81800.00", margin: "18200.00", margin_pct: "18.2" },
+      meta,
+    });
+
+    expect(tables[0].headers).toEqual(["Cost centre", "Type", "Revenue", "Cost", "Margin", "Margin %", "Invoices"]);
+    expect(tables[0].rows).toEqual([
+      ["Project Tata", "Project", "100000.00", "61800.00", "38200.00", "38.2%", "3"],
+      ["Plant A", "Site", "0.00", "20000.00", "-20000.00", "—", "1"],
+      ["Total", "", "100000.00", "81800.00", "18200.00", "18.2%", ""],
+    ]);
+    expect(tables[0].moneyColumns).toEqual([2, 3, 4]);
+  });
+
   test("aging appends a totals row and keeps money as strings", () => {
     const tables = tabulateReport("ar-aging", {
       rows: [{ party: "p1", name: "Tata", "0-30": "100.00", "31-60": "0.00", "61-90": "0.00", "90+": "50.00", total: "150.00" }],

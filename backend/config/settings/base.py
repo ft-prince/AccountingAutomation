@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.forecasting",
     "apps.practice",
     "apps.ledger",
+    "apps.costing",
 ]
 
 MIDDLEWARE = [

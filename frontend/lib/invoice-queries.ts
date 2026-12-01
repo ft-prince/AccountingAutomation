@@ -87,3 +87,16 @@ export function useMarkDuplicate() {
     onSettled: () => client.invalidateQueries({ queryKey: [INVOICES_KEY] }),
   });
 }
+
+/** §17: tag an invoice to a cost centre (null clears it). */
+export function useSetCostCentre(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (costCentre: string | null) =>
+      api<InvoiceDetail>(`/api/invoices/${id}/`, { method: "PATCH", body: JSON.stringify({ cost_centre: costCentre }) }),
+    onSuccess: (invoice) => {
+      client.setQueryData([INVOICES_KEY, "detail", id], invoice);
+      void client.invalidateQueries({ queryKey: [INVOICES_KEY, "list"] });
+    },
+  });
+}

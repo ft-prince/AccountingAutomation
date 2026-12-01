@@ -662,6 +662,68 @@ def cash_position(org: Any, period: Period) -> dict[str, Any]:
     return {"accounts": accounts, "total_cash": str(total), "meta": period.meta(org)}
 
 
+def cost_centres(org: Any, period: Period) -> dict[str, Any]:
+    """§17: revenue, cost and margin per cost centre, accrual, confirmed invoices only."""
+    from apps.costing.domain import CentreTotals, margin_row
+    from apps.costing.models import CostCentre
+
+    gst = F("cgst") + F("sgst") + F("igst") + F("cess")
+    # Mirrors costing.domain.invoice_cost: GST is a cost only when ITC cannot be claimed.
+    cost = Case(
+        When(direction="inward", itc_eligible=True, then=F("taxable_value")),
+        When(direction="inward", itc_eligible=False, then=F("taxable_value") + gst),
+        default=Value(ZERO),
+        output_field=MONEY,
+    )
+    revenue = Case(
+        When(direction="outward", then=F("taxable_value")), default=Value(ZERO), output_field=MONEY
+    )
+    sums = {
+        r["cost_centre"]: r
+        for r in _confirmed(org)
+        .filter(invoice_date__range=(period.start, period.end))
+        .values("cost_centre")
+        .annotate(revenue=_sum(revenue), cost=_sum(cost), invoices=Count("id"))
+    }
+
+    def row(centre_id: Any, name: str, kind: str | None) -> dict[str, Any]:
+        s = sums.get(centre_id, {"revenue": ZERO, "cost": ZERO, "invoices": 0})
+        m = margin_row(CentreTotals(revenue=s["revenue"], cost=s["cost"]))
+        return {
+            "cost_centre": str(centre_id) if centre_id else None,
+            "name": name,
+            "kind": kind,
+            "revenue": str(m.revenue),
+            "cost": str(m.cost),
+            "margin": str(m.margin),
+            "margin_pct": str(m.margin_pct) if m.margin_pct is not None else None,
+            "invoice_count": s["invoices"],
+        }
+
+    rows = [
+        row(c.pk, c.name, c.kind) for c in CostCentre.objects.for_org(org).filter(is_active=True)
+    ]
+    if None in sums:
+        rows.append(row(None, "Untagged", None))
+    total = margin_row(
+        CentreTotals(
+            revenue=sum((s["revenue"] for s in sums.values()), ZERO),
+            cost=sum((s["cost"] for s in sums.values()), ZERO),
+        )
+    )
+    return {
+        "rows": rows,
+        "totals": {
+            "revenue": str(total.revenue),
+            "cost": str(total.cost),
+            "margin": str(total.margin),
+            "margin_pct": str(total.margin_pct) if total.margin_pct is not None else None,
+        },
+        # Cost-centre margins are accrual only in v1 (cash basis would need allocation splits).
+        "meta": {**period.meta(org), "basis": "accrual"},
+    }
+
+
 REPORTS = {
     "summary": summary,
     "pnl": pnl,
@@ -674,4 +736,5 @@ REPORTS = {
     "itc-at-risk": itc_at_risk,
     "customer-profit": customer_profit,
     "cash-position": cash_position,
+    "cost-centres": cost_centres,
 }

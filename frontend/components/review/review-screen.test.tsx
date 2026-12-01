@@ -46,6 +46,8 @@ function invoice(id: string, number: string, overrides: Partial<InvoiceDetail> =
     issue_count: 0,
     created_at: "",
     updated_at: "",
+    cost_centre: null,
+    cost_centre_name: null,
     letterhead: { seller: { name: "", address: "", gstin: "", state: "", phone: "", email: "", website: "", udyam_no: "" }, bill_to: { name: "", address: "", gstin: "", state: "", phone: "", email: "", website: "", udyam_no: "" }, ship_to: { name: "", address: "", gstin: "", state: "", phone: "", email: "", website: "", udyam_no: "" }, place_of_supply: "", terms: "" },
     document: null as unknown as string,
     lines: [

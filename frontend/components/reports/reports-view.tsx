@@ -29,6 +29,7 @@ export const REPORT_TABS: readonly { value: ReportName; label: string }[] = [
   { value: "tax-liability", label: "Tax liability" },
   { value: "itc-at-risk", label: "ITC at risk" },
   { value: "customer-profit", label: "Customer profit" },
+  { value: "cost-centres", label: "Cost centres" },
   { value: "cash-position", label: "Cash position" },
 ];
 

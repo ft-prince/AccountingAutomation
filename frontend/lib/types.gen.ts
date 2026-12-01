@@ -385,6 +385,54 @@ export interface paths {
         patch: operations["categories_partial_update"];
         trace?: never;
     };
+    "/api/cost-centres/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description §17. Owner/accountant manage (OrgScopedViewSet write roles); everyone in the org reads.
+         *     No DELETE: archive with is_active=false so tagged invoices keep their centre.
+         */
+        get: operations["cost_centres_list"];
+        put?: never;
+        /**
+         * @description §17. Owner/accountant manage (OrgScopedViewSet write roles); everyone in the org reads.
+         *     No DELETE: archive with is_active=false so tagged invoices keep their centre.
+         */
+        post: operations["cost_centres_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cost-centres/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description §17. Owner/accountant manage (OrgScopedViewSet write roles); everyone in the org reads.
+         *     No DELETE: archive with is_active=false so tagged invoices keep their centre.
+         */
+        get: operations["cost_centres_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description §17. Owner/accountant manage (OrgScopedViewSet write roles); everyone in the org reads.
+         *     No DELETE: archive with is_active=false so tagged invoices keep their centre.
+         */
+        patch: operations["cost_centres_partial_update"];
+        trace?: never;
+    };
     "/api/documents/": {
         parameters: {
             query?: never;
@@ -2608,6 +2656,24 @@ export interface components {
             open_action_items: number;
             overdue_action_items: number;
         };
+        CostCentre: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            code?: string;
+            kind?: components["schemas"]["CostCentreKindEnum"];
+            is_active?: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `project` - Project
+         *     * `department` - Department
+         *     * `site` - Site
+         *     * `client_job` - Client Job
+         * @enum {string}
+         */
+        CostCentreKindEnum: "project" | "department" | "site" | "client_job";
         DateRange: {
             /** Format: date */
             from: string;
@@ -2928,6 +2994,9 @@ export interface components {
         };
         InvoiceDetail: {
             /** Format: uuid */
+            cost_centre?: string | null;
+            readonly cost_centre_name: string | null;
+            /** Format: uuid */
             readonly id: string;
             invoice_number: string;
             /** Format: date */
@@ -3000,6 +3069,9 @@ export interface components {
         };
         InvoiceList: {
             /** Format: uuid */
+            cost_centre?: string | null;
+            readonly cost_centre_name: string | null;
+            /** Format: uuid */
             readonly id: string;
             invoice_number: string;
             /** Format: date */
@@ -3057,6 +3129,8 @@ export interface components {
             itc_blocked_reason?: string;
             notes?: string;
             payment_terms?: string;
+            /** Format: uuid */
+            cost_centre?: string | null;
             lines?: components["schemas"]["LineWrite"][];
         };
         Issue: {
@@ -3429,6 +3503,19 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Category"][];
+        };
+        PaginatedCostCentreList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["CostCentre"][];
         };
         PaginatedDocumentList: {
             /**
@@ -3824,6 +3911,16 @@ export interface components {
             /** Format: date-time */
             readonly created_at?: string;
         };
+        PatchedCostCentre: {
+            /** Format: uuid */
+            readonly id?: string;
+            name?: string;
+            code?: string;
+            kind?: components["schemas"]["CostCentreKindEnum"];
+            is_active?: boolean;
+            /** Format: date-time */
+            readonly created_at?: string;
+        };
         PatchedDraft: {
             /** Format: uuid */
             readonly id?: string;
@@ -3924,6 +4021,8 @@ export interface components {
             itc_blocked_reason?: string;
             notes?: string;
             payment_terms?: string;
+            /** Format: uuid */
+            cost_centre?: string | null;
             lines?: components["schemas"]["LineWrite"][];
         };
         PatchedMatch: {
@@ -5280,6 +5379,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Category"];
+                };
+            };
+        };
+    };
+    cost_centres_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCostCentreList"];
+                };
+            };
+        };
+    };
+    cost_centres_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostCentre"];
+                "application/x-www-form-urlencoded": components["schemas"]["CostCentre"];
+                "multipart/form-data": components["schemas"]["CostCentre"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostCentre"];
+                };
+            };
+        };
+    };
+    cost_centres_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this cost centre. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostCentre"];
+                };
+            };
+        };
+    };
+    cost_centres_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this cost centre. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCostCentre"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedCostCentre"];
+                "multipart/form-data": components["schemas"]["PatchedCostCentre"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostCentre"];
                 };
             };
         };

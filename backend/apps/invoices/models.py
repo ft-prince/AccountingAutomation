@@ -66,6 +66,14 @@ class Invoice(TenantModel):
         "accounts.GSTINProfile", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     party = models.ForeignKey("parties.Party", on_delete=models.PROTECT, related_name="invoices")
+    # §17: one cost centre per invoice; PROTECT — archive a centre, never orphan its invoices.
+    cost_centre = models.ForeignKey(
+        "costing.CostCentre",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="invoices",
+    )
     direction = models.CharField(max_length=8, choices=Direction.choices)
     invoice_number = models.CharField(max_length=32)
     invoice_date = models.DateField()

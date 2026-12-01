@@ -854,3 +854,26 @@ caller's membership as owner (so the CA can invite users and edit settings), the
 default, and, if client_email is given, a `client` membership via the same
 invite path as POST /api/members. One transaction.
 
+
+## 17. Cost centres  (PENDING CA SIGN-OFF)
+
+Owner asked (Dec 2026) for cost tracking useful to the CA and the founder: which
+project, department, site or client job makes money.
+
+CostCentre(org, name unique per org, code, kind project|department|site|
+client_job, is_active). Never deleted — archive (is_active=false) so tagged
+invoices keep their centre. Invoice.cost_centre: one centre per invoice,
+nullable, PROTECT. Owner/accountant create, archive and tag; every role reads;
+the client role reads the report (§16.1).
+
+Report GET /api/reports/cost-centres?fy=&from=&to= — confirmed invoices in the
+period (accrual by invoice date; cash basis not supported in v1), one row per
+active centre plus "Untagged" when untagged invoices exist:
+  revenue = Σ taxable value of outward invoices
+  cost    = Σ taxable value of inward invoices, plus their GST when ITC is not
+            claimable (blocked or ineligible, §3.7) — the ledger's rule (§15)
+  margin  = revenue − cost;  margin % = margin / revenue, 1 dp HALF_UP, null
+            when revenue is 0.
+Totals across all rows; meta states FY, period, basis and pending count (§7.1).
+Not in v1: splitting one invoice across centres, line-level tags, rebilling
+costs to a client, budgets per centre.

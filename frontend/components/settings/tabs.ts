@@ -4,6 +4,7 @@ export type SettingsTab =
   | "org"
   | "gstins"
   | "categories"
+  | "cost-centres"
   | "members"
   | "extraction"
   | "api-keys"
@@ -14,6 +15,7 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
   "org",
   "gstins",
   "categories",
+  "cost-centres",
   "members",
   "extraction",
   "api-keys",

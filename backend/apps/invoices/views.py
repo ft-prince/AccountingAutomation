@@ -43,7 +43,7 @@ class InvoiceViewSet(OrgScopedViewSet):
         qs = (
             super()
             .get_queryset()  # type: ignore[no-untyped-call]
-            .select_related("party", "extraction_run")
+            .select_related("party", "extraction_run", "cost_centre")
             .annotate(
                 outstanding=F("total") - F("amount_paid"),
                 issue_count=Count("issues", distinct=True),
@@ -59,6 +59,7 @@ class InvoiceViewSet(OrgScopedViewSet):
             "payment_status": "payment_status",
             "category": "lines__category_id",
             "supply_type": "supply_type",
+            "cost_centre": "cost_centre_id",
         }
         for param, field in simple.items():
             if v := p.get(param):

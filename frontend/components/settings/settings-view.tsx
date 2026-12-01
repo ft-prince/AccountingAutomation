@@ -6,6 +6,7 @@ import { Tabs } from "@/components/primitives/tabs";
 import { useUser } from "@/lib/auth";
 import { ApiKeysTab } from "./api-keys-tab";
 import { CategoriesTab } from "./categories-tab";
+import { CostCentresTab } from "./cost-centres-tab";
 import { ExtractionTab } from "./extraction-tab";
 import { ForecastTab } from "./forecast-tab";
 import { GstinsTab } from "./gstins-tab";
@@ -20,6 +21,7 @@ const TABS: readonly { value: SettingsTab; label: string; hint?: string }[] = [
   { value: "org", label: "Organisation" },
   { value: "gstins", label: "GSTINs" },
   { value: "categories", label: "Categories" },
+  { value: "cost-centres", label: "Cost centres" },
   { value: "members", label: "Users & roles" },
   { value: "extraction", label: "Extraction" },
   { value: "api-keys", label: "API keys" },
@@ -44,6 +46,7 @@ export function SettingsView({ initialTab = "org" }: { initialTab?: SettingsTab 
         {tab === "org" && <OrgTab canEdit={isOwner} />}
         {tab === "gstins" && <GstinsTab canEdit={canEdit} />}
         {tab === "categories" && <CategoriesTab canEdit={canEdit} />}
+        {tab === "cost-centres" && <CostCentresTab canEdit={canEdit} />}
         {tab === "members" && <MembersTab isOwner={isOwner} currentEmail={me?.user.email} />}
         {tab === "extraction" && <ExtractionTab isOwner={isOwner} />}
         {tab === "api-keys" && <ApiKeysTab isOwner={isOwner} />}

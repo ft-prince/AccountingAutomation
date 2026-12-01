@@ -150,6 +150,23 @@ export interface CustomerProfitReport {
   meta: ReportMeta;
 }
 
+/** §17 — keep in step with apps/reporting/services.py cost_centres (reports are not in the OpenAPI schema). */
+export interface CostCentreRow {
+  cost_centre: string | null; // null = untagged invoices
+  name: string;
+  kind: string | null;
+  revenue: string;
+  cost: string;
+  margin: string;
+  margin_pct: string | null; // null when revenue is zero
+  invoice_count: number;
+}
+export interface CostCentresReport {
+  rows: CostCentreRow[];
+  totals: { revenue: string; cost: string; margin: string; margin_pct: string | null };
+  meta: ReportMeta;
+}
+
 export interface CashAccountRow {
   account: string;
   name: string;
@@ -176,6 +193,7 @@ export interface ReportShapes {
   "itc-at-risk": ItcAtRiskReport;
   "customer-profit": CustomerProfitReport;
   "cash-position": CashPositionReport;
+  "cost-centres": CostCentresReport;
 }
 export type ReportName = keyof ReportShapes;
 
@@ -191,6 +209,7 @@ export const REPORT_NAMES: readonly ReportName[] = [
   "itc-at-risk",
   "customer-profit",
   "cash-position",
+  "cost-centres",
 ];
 
 export function reportPath(name: ReportName, params: ReportParams): string {

@@ -49,6 +49,9 @@ class IssueSerializer(serializers.ModelSerializer):
 
 
 class InvoiceListSerializer(serializers.ModelSerializer):
+    cost_centre_name = serializers.CharField(
+        source="cost_centre.name", read_only=True, allow_null=True, default=None
+    )
     party_name = serializers.CharField(source="party.legal_name", read_only=True)
     confidence_field = serializers.SerializerMethodField()
 
@@ -67,6 +70,8 @@ class InvoiceListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Invoice
         fields = [
+            "cost_centre",
+            "cost_centre_name",
             "id",
             "invoice_number",
             "invoice_date",
@@ -181,9 +186,22 @@ class InvoicePatchSerializer(serializers.ModelSerializer):
             "itc_blocked_reason",
             "notes",
             "payment_terms",
+            "cost_centre",
             "lines",
         ]
         extra_kwargs = {f: {"required": False} for f in fields}
+
+    def _same_org(self, value, label: str):  # type: ignore[no-untyped-def]
+        # PrimaryKeyRelatedField looks across all tenants; refuse anything not in this org.
+        if value is not None and self.instance is not None and value.org_id != self.instance.org_id:
+            raise serializers.ValidationError(f"Unknown {label}.")
+        return value
+
+    def validate_cost_centre(self, value):  # type: ignore[no-untyped-def]
+        return self._same_org(value, "cost centre")
+
+    def validate_party(self, value):  # type: ignore[no-untyped-def]
+        return self._same_org(value, "party")
 
     def validate(self, attrs):  # type: ignore[no-untyped-def]
         if "amount_paid" in self.initial_data or "payment_status" in self.initial_data:

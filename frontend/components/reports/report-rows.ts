@@ -122,6 +122,17 @@ const tabulators: { [N in ReportName]: Tabulator<N> } = {
       moneyColumns: [1, 2, 3],
     },
   ],
+  "cost-centres": (data) => [
+    {
+      title: "Cost centres — revenue, cost and margin (accrual)",
+      headers: ["Cost centre", "Type", "Revenue", "Cost", "Margin", "Margin %", "Invoices"],
+      rows: [
+        ...data.rows.map((row) => [row.name, kindLabel(row.kind), row.revenue, row.cost, row.margin, percent(row.margin_pct), String(row.invoice_count)]),
+        ["Total", "", data.totals.revenue, data.totals.cost, data.totals.margin, percent(data.totals.margin_pct), ""],
+      ],
+      moneyColumns: [2, 3, 4],
+    },
+  ],
   "cash-position": (data) => [
     {
       title: `Cash position (total ${data.total_cash})`,
@@ -131,6 +142,9 @@ const tabulators: { [N in ReportName]: Tabulator<N> } = {
     },
   ],
 };
+
+const percent = (value: string | null) => (value === null ? "—" : `${value}%`);
+const kindLabel = (kind: string | null) => (kind ? `${kind[0].toUpperCase()}${kind.slice(1).replace("_", " ")}` : "");
 
 function agingTable(title: string, partyLabel: string, data: ReportShapes["ar-aging"]): ReportTable {
   return {

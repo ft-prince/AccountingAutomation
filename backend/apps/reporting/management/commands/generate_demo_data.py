@@ -11,6 +11,7 @@ from django.db import transaction
 
 from apps.accounts.models import GSTINProfile, Organization, OrgMembership, Role, User
 from apps.core.audit import AuditEvent
+from apps.costing.models import CostCentre
 from apps.gst.domain.gstin import compute_checksum
 from apps.gst.domain.periods import fy_for_date
 from apps.gst.domain.supply import SupplyType
@@ -60,6 +61,34 @@ VENDORS = [
     ("Kotak Bank Charges", "utility", "27", D("1200"), "Bank Charges"),
     ("Upwork Contractors", "adhoc", "99", D("55000"), "Salaries & Contractors"),
 ]
+
+
+# §17 demo cost centres: (name, kind, customers whose sales and vendors whose bills it carries).
+# Fixed mapping, no RNG — the seeded stream above must not change.
+COST_CENTRES = [
+    (
+        "Tata Steel retrofit",
+        "client_job",
+        ["Tata Steel Digital", "Robu Electronics", "Element14 India"],
+    ),
+    (
+        "Siemens partner programme",
+        "client_job",
+        ["Siemens India Partner", "Freelance Devs Collective"],
+    ),
+    (
+        "Field deployments",
+        "project",
+        ["Reliance Industrial IoT", "Blue Dart Express", "MakeMyTrip Business"],
+    ),
+    ("Cloud platform", "department", ["Amazon Web Services India", "Google Cloud India"]),
+]
+
+
+def _seed_cost_centres(org: Organization) -> None:
+    for name, kind, parties in COST_CENTRES:
+        centre = CostCentre.objects.create(org=org, name=name, kind=kind)
+        Invoice.objects.filter(org=org, party__legal_name__in=parties).update(cost_centre=centre)
 
 
 RRN_BASE = 612_000_000_000  # deterministic: the seeded RNG stream must not change
@@ -119,6 +148,7 @@ class Command(BaseCommand):
             JournalEntry.objects.filter(org=org).delete()
             Account.objects.filter(org=org, is_system=False).delete()
             Invoice.objects.filter(org=org).delete()
+            CostCentre.objects.filter(org=org).delete()
             Payment.objects.filter(org=org).delete()
             BankAccount.objects.filter(org=org).delete()
             Party.objects.filter(org=org).delete()
@@ -512,6 +542,7 @@ class Command(BaseCommand):
             r.value_date = r.date
         BankTransaction.objects.bulk_create(rows)
         refresh_overdue(org.pk)
+        _seed_cost_centres(org)
         call_command("backfill_ledger", org=str(org.pk), stdout=self.stdout)
         n_pay = Payment.objects.filter(org=org).count()
         self.stdout.write(

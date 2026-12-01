@@ -20,6 +20,7 @@ urlpatterns = [
     path("api/", include("apps.reconciliation.urls")),
     path("api/", include("apps.gst.urls")),
     path("api/", include("apps.practice.urls")),
+    path("api/", include("apps.costing.urls")),
 ]
 
 if settings.DEBUG:
