@@ -1,0 +1,129 @@
+# Nexren Finance production stack — finance.nexren.ai, on the notesAI EC2 server (arm64).
+#
+#   cd ~/finance/deploy && cp .env.example .env && chmod 600 .env && <fill .env>
+#   docker compose up -d --build
+#
+# Nothing listens on a public interface. The server's shared Caddy (~/caddy/Caddyfile, host
+# network, terminates HTTPS) proxies:
+#   finance.nexren.ai        →  127.0.0.1:3300   (app)
+#   finance-files.nexren.ai  →  127.0.0.1:9300   (signed links to invoice PDFs)
+# Cloudflare: two A records to the server IP, DNS only (grey cloud), like meet/crm.
+# Ports 3300/9300 avoid crm (3100), vizitor (3200) and noteAI (8001).
+# Memory caps keep the other apps on this box healthy.
+
+name: nexren-finance
+
+x-backend: &backend
+  build:
+    context: ../backend
+    dockerfile: Dockerfile.prod
+  image: nexren-finance-backend:latest
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    DATABASE_URL: postgres://finance:${POSTGRES_PASSWORD}@postgres:5432/finance
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CELERY_RESULT_BACKEND: redis://redis:6379/1
+    S3_ENDPOINT_URL: http://minio:9000
+    S3_PUBLIC_ENDPOINT_URL: https://finance-files.nexren.ai
+    S3_ACCESS_KEY: finance
+    S3_SECRET_KEY: ${MINIO_PASSWORD}
+    S3_BUCKET: nexren
+    ALLOWED_HOSTS: finance.nexren.ai,backend,localhost
+    CSRF_TRUSTED_ORIGINS: https://finance.nexren.ai
+    FRONTEND_BASE_URL: https://finance.nexren.ai
+    SECURE_SSL_REDIRECT: "false" # TLS ends at Caddy; cookies stay Secure
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    minio: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: finance
+      POSTGRES_USER: finance
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finance -d finance"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 96mb --maxmemory-policy noeviction
+    volumes: [redisdata:/data]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: finance
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
+    volumes: [miniodata:/data]
+    ports: ["127.0.0.1:9300:9000"] # proxied by Caddy as finance-files.nexren.ai
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    <<: *backend
+    command: sh -c "python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 120"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  worker:
+    <<: *backend
+    command: celery -A config worker -l info --concurrency 2
+    mem_limit: 512m
+    depends_on:
+      backend: { condition: service_healthy }
+
+  beat:
+    <<: *backend
+    command: celery -A config beat -l info --schedule /tmp/celerybeat-schedule
+    mem_limit: 128m
+    depends_on:
+      backend: { condition: service_healthy }
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile.prod
+      args:
+        API_PROXY_URL: http://backend:8000
+    image: nexren-finance-frontend:latest
+    restart: unless-stopped
+    environment:
+      HOSTNAME: 0.0.0.0
+    ports: ["127.0.0.1:3300:3000"] # proxied by Caddy as finance.nexren.ai
+    mem_limit: 256m
+    depends_on:
+      backend: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:
